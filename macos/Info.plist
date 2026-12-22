@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>vi</string>
+	<key>CFBundleDisplayName</key>
+	<string>Meeting Notetaker</string>
+	<key>CFBundleName</key>
+	<string>Meeting Notetaker</string>
+	<key>CFBundleExecutable</key>
+	<string>Meeting Notetaker</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
+	<key>CFBundleIdentifier</key>
+	<string>vn.tuannodev.meeting-notetaker</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>__VERSION__</string>
+	<key>CFBundleVersion</key>
+	<string>__BUILD__</string>
+	<key>LSMinimumSystemVersion</key>
+	<string>15.0</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.productivity</string>
+	<key>NSHighResolutionCapable</key>
+	<true/>
+	<key>NSPrincipalClass</key>
+	<string>NSApplication</string>
+	<key>NSSupportsAutomaticGraphicsSwitching</key>
+	<true/>
+	<key>NSHumanReadableCopyright</key>
+	<string>© 2026 tuannodev</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Meeting Notetaker ghi âm giọng của bạn qua micro khi ghi cuộc họp để chép lời và viết ghi chú.</string>
+	<key>NSAudioCaptureUsageDescription</key>
+	<string>Meeting Notetaker ghi âm thanh hệ thống (giọng người khác trong Meet, Teams, Zoom) khi ghi cuộc họp.</string>
+	<key>NSScreenCaptureUsageDescription</key>
+	<string>Meeting Notetaker cần quyền Ghi màn hình và âm thanh hệ thống để thu tiếng cuộc họp trực tuyến (không ghi hình).</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Meeting Notetaker mở hộp thoại chọn thư mục của macOS.</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+		<key>NSExceptionDomains</key>
+		<dict>
+			<key>127.0.0.1</key>
+			<dict>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+			</dict>
+			<key>localhost</key>
+			<dict>
+				<key>NSExceptionAllowsInsecureHTTPLoads</key>
+				<true/>
+			</dict>
+		</dict>
+	</dict>
+</dict>
+</plist>

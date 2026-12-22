@@ -1,0 +1,27 @@
+[project]
+name = "meeting-notetaker"
+version = "0.2.0"
+description = "Ghi chú cuộc họp bằng AI: ghi âm Meet/Teams/Zoom, chép lời video, YouTube, Google Drive, trích slide và tạo kho kiến thức Markdown có tìm kiếm, hỏi đáp."
+readme = "README.md"
+requires-python = ">=3.11"
+dynamic = ["dependencies"]
+
+[tool.setuptools.dynamic]
+dependencies = { file = ["requirements.txt"] }
+
+[tool.ruff]
+line-length = 130
+target-version = "py311"
+extend-exclude = [".venv", "data", "kb"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM"]
+ignore = [
+    "E501",   # dòng dài: để formatter lo, không chặn lint
+    "SIM105", # try/except/pass rõ nghĩa hơn contextlib.suppress trong code này
+    "SIM102", # if lồng nhau giữ cho dễ đọc điều kiện nghiệp vụ
+    "B008",   # FastAPI dùng File(...)/Form(...) trong tham số mặc định
+]
+
+[tool.ruff.lint.isort]
+known-first-party = ["notetaker"]

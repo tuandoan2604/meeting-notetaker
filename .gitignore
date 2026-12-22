@@ -1,0 +1,14 @@
+.env
+.venv/
+data/
+kb/
+__pycache__/
+recorder/mtrec
+.DS_Store
+google_credentials.json
+recorder/ocr
+.ruff_cache/
+*.pyc
+.pytest_cache/
+build/
+dist/
