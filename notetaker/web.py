@@ -236,7 +236,7 @@ def replace_term(item_id: str, body: ReplaceIn):
     if not find or not repl:
         raise HTTPException(400, "Cần nhập cả từ sai và từ đúng")
     if recap.self_containing(find, repl):
-        raise HTTPException(400, "Từ đúng chứa sẵn từ sai nên không thay hàng loạt được")
+        raise HTTPException(400, "Không thể thay tất cả vì từ đúng có chứa từ sai")
     n = recap.replace_term(item_id, find, repl)
     return {"ok": True, "replaced": n, "remembered": body.remember and settings.add_keyterm(repl)}
 
