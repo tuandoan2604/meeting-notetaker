@@ -1,10 +1,17 @@
 [project]
 name = "meeting-notetaker"
-version = "0.2.0"
+version = "0.3.0"
 description = "Ghi chú cuộc họp bằng AI: ghi âm Meet/Teams/Zoom, chép lời video, YouTube, Google Drive, trích slide và tạo kho kiến thức Markdown có tìm kiếm, hỏi đáp."
 readme = "README.md"
 requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE", "THIRD_PARTY_NOTICES.md"]
+authors = [{ name = "Tuannodev" }]
 dynamic = ["dependencies"]
+
+[project.urls]
+Homepage = "https://github.com/tuandoan2604/meeting-notetaker"
+Issues = "https://github.com/tuandoan2604/meeting-notetaker/issues"
 
 [tool.setuptools.dynamic]
 dependencies = { file = ["requirements.txt"] }

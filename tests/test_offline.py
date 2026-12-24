@@ -267,3 +267,44 @@ queued.clear()
 r = c.post("/api/upload", files=[("files", (p.name, p.read_bytes())) for p in (p1, p2)])
 assert r.json()["added"] == 2 and all(not (db.get_item(i).get("meta") or {}).get("parts") for i in queued)
 print("✓ gộp nhiều tệp ghi âm thành một buổi")
+
+# --- Báo có bản mới: đọc latest.json, so phiên bản, tắt được trong Cài đặt, mất mạng không làm hỏng gì
+from notetaker import updates  # noqa: E402
+
+
+class _Resp:
+    def __init__(self, data, code=200):
+        self.data, self.status_code = data, code
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            raise RuntimeError(f"HTTP {self.status_code}")
+
+    def json(self):
+        return self.data
+
+
+assert updates.is_newer("0.10.0", "0.9.9") and updates.is_newer("v1.0", "0.9") and updates.is_newer("0.3.1", "0.3")
+assert not updates.is_newer("0.3.0", "0.3.0") and not updates.is_newer("0.2.9", "0.3.0") and not updates.is_newer("rác", "0.3.0")
+config.VERSION, calls = "0.3.0", []
+newer = {"version": "0.4.0", "url": "https://notetaker.trustsoft.stream/Meeting-Notetaker-0.4.0.dmg",
+         "notes": {"vi": "Mới", "en": "New"}, "published_at": "2027-01-10"}
+updates.requests.get = lambda url, **kw: calls.append(url) or _Resp(newer)
+u = c.get("/api/update").json()
+assert u["available"] and u["latest"] == "0.4.0" and u["current"] == "0.3.0" and u["url"].endswith("0.4.0.dmg") and u["notes"]["vi"] == "Mới", u
+assert c.get("/api/update").json()["available"] and calls == [config.UPDATE_URL]  # lần hai dùng bộ đệm
+updates.requests.get = lambda url, **kw: _Resp({**newer, "version": "0.3.0"})
+assert not c.get("/api/update", params={"force": 1}).json()["available"]
+updates.requests.get = lambda url, **kw: _Resp({**newer, "url": "http://khong-an-toan/x.dmg"})
+u = c.get("/api/update", params={"force": 1}).json()
+assert not u["available"] and u["error"] and not u["checked"], u
+updates.requests.get = lambda url, **kw: _Resp({}, 503)
+assert not c.get("/api/update", params={"force": 1}).json()["available"]
+updates.requests.get = lambda url, **kw: calls.append("tắt") or _Resp(newer)
+c.post("/api/settings", json={"check_updates": False})
+assert not c.get("/api/update").json()["checked"] and "tắt" not in calls  # đã tắt thì không gọi mạng
+assert c.get("/api/update", params={"force": 1}).json()["available"]      # bấm "kiểm tra ngay" vẫn chạy
+ab = c.get("/api/about").json()
+assert ab["version"] == "0.3.0" and ab["license"] == "MIT" and "Tuannodev" in ab["copyright"] and not ab["check_updates"], ab
+assert ab["repo"].startswith("https://github.com/") and (config.ROOT / "LICENSE").read_text().startswith("MIT License")
+print("✓ báo bản mới, tắt được, giới thiệu và giấy phép")

@@ -13,7 +13,8 @@ ROOT=$PWD
 
 APP_NAME="Meeting Notetaker"
 VERSION=${VERSION:-$(sed -n 's/^version = "\(.*\)"/\1/p' pyproject.toml)}
-BUILD_NO=${BUILD_NO:-$(git rev-list --count HEAD 2>/dev/null || echo 1)}
+# +57: lịch sử git được gộp thành 1 commit ở bản 0.2.0 (đã phát hành với số build 58)
+BUILD_NO=${BUILD_NO:-$(( $(git rev-list --count HEAD 2>/dev/null || echo 1) + 57 ))}
 SIGN_IDENTITY=${SIGN_IDENTITY:--}
 NOTARY_PROFILE=${NOTARY_PROFILE:-}
 INCLUDE_DENO=${INCLUDE_DENO:-1}   # deno: JS runtime cho yt-dlp (YouTube); 0 = bỏ, nhẹ hơn ~85 MB

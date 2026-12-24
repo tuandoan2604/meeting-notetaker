@@ -35,6 +35,7 @@ DEFAULTS: dict = {
     "pii_policies": ["phone_number", "email_address", "credit_card_number", "banking_information"],
     "sentiment_analysis": False,   # phân tích cảm xúc từng câu (AssemblyAI hiện chỉ hỗ trợ tiếng Anh)
     "keyterms": [],                # correctly spelled names/terms, sent to AssemblyAI as keyterms_prompt
+    "check_updates": True,         # look for a newer release on startup
 }
 
 # AssemblyAI: max 6 words per phrase, 1000 words in total (docs, 25/12/2026); 120 x 6 stays under it

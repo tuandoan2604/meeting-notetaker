@@ -33,7 +33,7 @@
 	<key>NSSupportsAutomaticGraphicsSwitching</key>
 	<true/>
 	<key>NSHumanReadableCopyright</key>
-	<string>© 2026 tuannodev</string>
+	<string>© 2026 Tuannodev. MIT License.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Meeting Notetaker ghi âm giọng của bạn qua micro khi ghi cuộc họp để chép lời và viết ghi chú.</string>
 	<key>NSAudioCaptureUsageDescription</key>

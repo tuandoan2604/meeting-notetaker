@@ -116,6 +116,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         p.arguments = ["serve", "--port", String(port), "--host", "127.0.0.1"]
         var env = ProcessInfo.processInfo.environment
         env["NOTETAKER_BUNDLED"] = "1"
+        env["NOTETAKER_VERSION"] = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
         env["NOTETAKER_BIN_DIR"] = macos.path
         env["NOTETAKER_PARENT_PID"] = String(getpid())
         env["PYTHONUNBUFFERED"] = "1"
@@ -270,6 +271,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         }
         _ = sub(appName, [
             it("Giới thiệu \(appName)", #selector(NSApplication.orderFrontStandardAboutPanel(_:)), ""),
+            it("Kiểm tra bản cập nhật…", #selector(checkForUpdates), ""),
             .separator(),
             it("Ẩn \(appName)", #selector(NSApplication.hide(_:)), "h"),
             it("Ẩn ứng dụng khác", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option]),
@@ -306,6 +308,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         ])
         NSApp.windowsMenu = win
         NSApp.mainMenu = main
+    }
+
+    @objc func checkForUpdates() {
+        guard ready else { return }
+        window.makeKeyAndOrderFront(nil)
+        webView.evaluateJavaScript("window.checkUpdateNow && window.checkUpdateNow()", completionHandler: nil)
     }
 
     @objc func reload() {

@@ -348,6 +348,25 @@ class SettingsIn(BaseModel):
     pii_policies: list[str] | None = None
     sentiment_analysis: bool | None = None
     keyterms: list[str] | None = None
+    check_updates: bool | None = None
+
+
+@app.get("/api/about")
+def about():
+    return {"version": config.VERSION, "copyright": config.COPYRIGHT, "license": config.LICENSE_NAME,
+            "repo": config.REPO_URL, "license_url": f"{config.REPO_URL}/blob/master/LICENSE",
+            "issues_url": f"{config.REPO_URL}/issues", "notices_url": f"{config.REPO_URL}/blob/master/THIRD_PARTY_NOTICES.md",
+            "check_updates": settings.load()["check_updates"], "can_check": bool(config.UPDATE_URL)}
+
+
+@app.get("/api/update")
+def update(force: bool = False):
+    """force=1: the user pressed "check now", so skip the cache and ignore the auto-check switch."""
+    from . import updates
+    if not force and not settings.load()["check_updates"]:
+        return {"current": config.VERSION, "latest": None, "available": False, "url": None, "notes": None,
+                "published_at": None, "checked": False, "error": None}
+    return updates.check(force=force)
 
 
 @app.get("/api/settings")

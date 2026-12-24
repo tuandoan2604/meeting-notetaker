@@ -46,6 +46,23 @@ ENV_FILE = Path(os.environ.get("NOTETAKER_ENV_FILE", APP_HOME / ("config.env" if
 _load_dotenv(ENV_FILE)
 
 
+def _source_version() -> str:
+    try:
+        import tomllib
+        return tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["version"]
+    except Exception:
+        return "0.0.0"
+
+
+# The app bundle has no pyproject.toml: the launcher passes its CFBundleShortVersionString
+VERSION = os.environ.get("NOTETAKER_VERSION", "").strip() or _source_version()
+REPO_URL = "https://github.com/tuandoan2604/meeting-notetaker"
+COPYRIGHT = "© 2026 Tuannodev"
+LICENSE_NAME = "MIT"
+# Static release manifest (see scripts/make_manifest.py). Empty = never check.
+UPDATE_URL = os.environ.get("UPDATE_URL", "https://notetaker.trustsoft.stream/latest.json").strip()
+
+
 def _path(name: str, default: str) -> Path:
     p = Path(os.environ.get(name, default)).expanduser()
     if not p.is_absolute():

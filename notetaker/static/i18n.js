@@ -405,6 +405,26 @@ const I18N = {
     pii_location: 'Địa chỉ, địa điểm',
     pii_organization: 'Tên công ty, tổ chức',
 
+    // Updates & About
+    updAvailable: 'Đã có bản {v}',
+    updCurrent: 'Bạn đang dùng bản {v}',
+    btnDownloadUpdate: 'Tải về',
+    btnLater: 'Để sau',
+    toastUpdDownload: 'Tệp cài đặt đang được tải bằng trình duyệt. Mở tệp .dmg rồi kéo ứng dụng vào Applications để cập nhật.',
+    setAboutGroup: 'Giới thiệu',
+    aboutVersion: 'Phiên bản {v}',
+    btnCheckUpdate: 'Kiểm tra bản mới',
+    updChecking: 'Đang kiểm tra…',
+    updUpToDate: 'Bạn đang dùng bản mới nhất',
+    updError: 'Chưa kiểm tra được. Hãy thử lại sau.',
+    setAutoUpdTitle: 'Tự kiểm tra bản mới',
+    setAutoUpdDesc: 'Mỗi lần mở ứng dụng, tải một tệp nhỏ ghi số phiên bản mới nhất. Không gửi dữ liệu hay thông tin nào của bạn.',
+    aboutSource: 'Mã nguồn trên GitHub',
+    aboutLicense: 'Giấy phép {name}',
+    aboutNotices: 'Phần mềm bên thứ ba',
+    aboutIssues: 'Báo lỗi, góp ý',
+    aboutOpenSource: 'Phần mềm mã nguồn mở, phát hành theo giấy phép MIT.',
+
     // Ask
     askTitle: 'Hỏi đáp AI',
     askScopeItem: 'buổi “{title}”',
@@ -861,6 +881,26 @@ const I18N = {
     pii_person_name: 'Person name',
     pii_location: 'Address / location',
     pii_organization: 'Company / organization',
+
+    // Updates & About
+    updAvailable: 'Version {v} available',
+    updCurrent: 'You’re on version {v}',
+    btnDownloadUpdate: 'Download',
+    btnLater: 'Later',
+    toastUpdDownload: 'Installer is downloading in your browser. Open the .dmg file and drag the app into Applications to update.',
+    setAboutGroup: 'About',
+    aboutVersion: 'Version {v}',
+    btnCheckUpdate: 'Check for updates',
+    updChecking: 'Checking…',
+    updUpToDate: 'You’re up to date',
+    updError: 'Couldn’t check for updates. Please try again later.',
+    setAutoUpdTitle: 'Check for updates automatically',
+    setAutoUpdDesc: 'On startup, fetches a small file with the latest version number. No personal data or usage info is sent.',
+    aboutSource: 'Source on GitHub',
+    aboutLicense: '{name} License',
+    aboutNotices: 'Third-party notices',
+    aboutIssues: 'Report an issue',
+    aboutOpenSource: 'Open-source software released under the MIT License.',
 
     // Ask
     askTitle: 'Ask AI',

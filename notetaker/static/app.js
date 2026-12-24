@@ -146,7 +146,7 @@ async function setLang(l) {
 const miniProgress = st => { const i = STEPS.indexOf(st); return `<div class="mini-progress">${STEPS.map((_, k) => `<i class="${k < i ? 'on' : k === i ? 'cur' : ''}"></i>`).join('')}</div>`; };
 
 // ---------------------------------------------------------------- state & router
-const S = { status: null, colls: [], items: [], filter: 'all', type: '', q: '', page: 1, pageSize: 50, lastColl: undefined, item: null, chat: [], scan: null, recMode: localStorage.getItem('recMode') || 'online', follow: true, editLine: null };
+const S = { status: null, colls: [], items: [], filter: 'all', type: '', q: '', page: 1, pageSize: 50, lastColl: undefined, item: null, chat: [], scan: null, recMode: localStorage.getItem('recMode') || 'online', follow: true, editLine: null, update: null };
 function route() { const h = location.hash.replace(/^#\/?/, ''); const [name, ...rest] = h.split('/'); return { name: name || 'library', arg: rest.map(decodeURIComponent).join('/') }; }
 window.addEventListener('hashchange', () => { closePalette(); closeLightbox(); $('#main').scrollTop = 0; render(); });
 
@@ -164,6 +164,7 @@ async function render() {
     else if (r.name === 'c') { location.replace(collHref(r.arg)); return; }  // đường dẫn cũ #/c/<tên>
     else await viewLibrary(m, r.name === 'bo-suu-tap' ? collFromSlug(r.arg) : null);
   } catch (e) { m.innerHTML = `<div class="page"><div class="notice error">${ico('alert')}<div>${esc(e.message)}</div></div></div>`; }
+  if (r.name === 'settings') while (_afterSettings.length) _afterSettings.shift()();
 }
 
 // ---------------------------------------------------------------- sidebar
@@ -187,7 +188,118 @@ function renderNav(r) {
       (act ? `<div class="act"><span class="spin"></span>${t('nProcessing', { n: act })}</div>` : '');
     if ($('#sideStatus').innerHTML !== nextHtml) $('#sideStatus').innerHTML = nextHtml;
   }
+  drawUpdateNotice();
 }
+
+// ---------------------------------------------------------------- updates
+const _afterSettings = [];
+function updateNotes(u) {
+  const n = u?.notes;
+  if (!n) return '';
+  if (typeof n === 'string') return n.trim();
+  return String(n[LANG] || n.vi || n.en || '').trim();
+}
+function downloadUpdate(url) {
+  if (!url) return;
+  window.open(url, '_blank', 'noopener');
+  toast(t('toastUpdDownload'), '', 6000);
+}
+function dismissUpdate(v) {
+  if (v) localStorage.setItem('updDismissed', v);
+  drawUpdateNotice();
+}
+function drawUpdateNotice() {
+  const foot = $('#sideFoot'); if (!foot) return;
+  let el = $('#updNotice');
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'updNotice';
+    el.className = 'upd-notice';
+    foot.parentNode.insertBefore(el, foot);
+  }
+  const u = S.update;
+  const show = !!(u?.available && u.latest && localStorage.getItem('updDismissed') !== u.latest);
+  if (!show) {
+    if (el.dataset.key) { el.dataset.key = ''; el.innerHTML = ''; }
+    return;
+  }
+  const notes = updateNotes(u);
+  // Skip redundant DOM rebuilds during periodic nav ticks so button focus stays intact
+  const key = `${LANG}|${u.latest}|${u.current || ''}|${u.url || ''}|${notes}`;
+  if (el.dataset.key === key) return;
+  el.dataset.key = key;
+  el.innerHTML = `<div class="card upd-card">
+    <div class="upd-head">
+      <span class="upd-ico" aria-hidden="true">${ico('download')}</span>
+      <div class="upd-titles">
+        <div class="upd-title">${esc(t('updAvailable', { v: u.latest }))}</div>
+        <div class="small muted">${esc(t('updCurrent', { v: u.current || '' }))}</div>
+      </div>
+    </div>
+    ${notes ? `<div class="upd-notes small muted">${esc(notes)}</div>` : ''}
+    <div class="upd-acts">
+      <button type="button" class="btn sm accent upd-dl" title="${esc(t('updAvailable', { v: u.latest }))}" aria-label="${esc(t('btnDownloadUpdate'))} ${esc(u.latest)}">${ico('download')}<span>${esc(t('btnDownloadUpdate'))}</span></button>
+      <button type="button" class="btn sm upd-later">${esc(t('btnLater'))}</button>
+    </div>
+  </div>`;
+  el.querySelector('.upd-dl').onclick = () => downloadUpdate(u.url);
+  el.querySelector('.upd-later').onclick = () => dismissUpdate(u.latest);
+}
+async function checkUpdate(force = false) {
+  try {
+    S.update = await api('/api/update' + (force ? '?force=1' : ''));
+    drawUpdateNotice();
+    return S.update;
+  } catch (e) {
+    if (force) {
+      S.update = { ...(S.update || {}), available: false, error: e.message || 'error' };
+      drawUpdateNotice();
+      if (!$('#updStatus')) toast(t('updError'), 'error');
+      return S.update;
+    }
+    return null;
+  }
+}
+function renderUpdStatus(u) {
+  const el = $('#updStatus'); if (!el) return;
+  if (!u) { el.innerHTML = ''; return; }
+  if (u.checking) {
+    el.innerHTML = `<div class="upd-st-line muted"><span class="spin"></span><span>${esc(t('updChecking'))}</span></div>`;
+    return;
+  }
+  if (u.error) {
+    el.innerHTML = `<div class="upd-st-line upd-st-err">${esc(t('updError'))}</div>`;
+    return;
+  }
+  if (u.available) {
+    const notes = updateNotes(u);
+    el.innerHTML = `<div class="upd-st-line upd-st-avail"><span>${esc(t('updAvailable', { v: u.latest }))}</span>`
+      + (u.url ? `<button type="button" class="btn sm accent" id="updDlInline">${esc(t('btnDownloadUpdate'))}</button>` : '')
+      + `</div>${notes ? `<div class="upd-st-notes small muted">${esc(notes)}</div>` : ''}`;
+    const dl = el.querySelector('#updDlInline');
+    if (dl) dl.onclick = () => downloadUpdate(u.url);
+    return;
+  }
+  el.innerHTML = `<div class="upd-st-line muted">${esc(t('updUpToDate'))}</div>`;
+}
+async function runUpdateCheck() {
+  const btn = $('#updCheck');
+  if (!btn || btn.disabled) return;
+  btn.disabled = true;
+  renderUpdStatus({ checking: true });
+  const u = await checkUpdate(true);
+  if ($('#updCheck')) $('#updCheck').disabled = false;
+  renderUpdStatus(u || { error: true });
+}
+window.checkUpdateNow = async () => {
+  if (route().name !== 'settings') {
+    await new Promise(resolve => { _afterSettings.push(resolve); location.hash = '#/settings'; });
+  } else if (!$('#aboutGroup')) {
+    await new Promise(resolve => { _afterSettings.push(resolve); });
+  }
+  $('#aboutGroup')?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  if ($('#updCheck')) await runUpdateCheck();
+};
 async function refreshStatus() {
   const [st, cs] = await Promise.all([api('/api/status'), api('/api/collections')]);
   const changed = JSON.stringify(st.counts) !== JSON.stringify(S.status?.counts);
@@ -1373,13 +1485,34 @@ function keyBanner() {
     <div class="banner-acts"><a class="btn sm accent" href="#/settings">${ico('gear')}${t('btnOpenSettings')}</a></div></div>`;
 }
 async function viewSettings(m) {
-  const d = await api('/api/settings'), st = d.settings, k = d.api_key;
+  const [d, about] = await Promise.all([api('/api/settings'), api('/api/about').catch(() => null)]);
+  const st = d.settings, k = d.api_key;
   const sw = (key, title, desc, extra = '') => `<label class="set-row"><div class="grow"><b>${title}</b><div class="small muted">${desc}</div>${extra}</div>
     <span class="switch"><input type="checkbox" data-k="${key}" ${st[key] ? 'checked' : ''}><i></i></span></label>`;
   const piiLabel = pk => { const v = t('pii_' + pk); return v === 'pii_' + pk ? (d.pii_policies[pk] || pk) : v; };
   const pii = `<div class="pii-pols ${st.redact_pii ? '' : 'hidden'}" id="piiPols">${Object.keys(d.pii_policies).map(pk =>
     `<label class="pii-pol"><input type="checkbox" data-pol="${pk}" ${st.pii_policies.includes(pk) ? 'checked' : ''}>${esc(piiLabel(pk))}</label>`).join('')}
     <div class="small faint" style="flex-basis:100%">${t('setPiiNote')}</div></div>`;
+  const aboutHtml = about ? `<div class="set-group" id="aboutGroup"><div class="set-title">${t('setAboutGroup')}</div><div class="card">
+      <div class="set-row about-row">
+        <div class="grow">
+          <b>Meeting Notetaker</b>
+          <div class="small muted">${esc(t('aboutVersion', { v: about.version }))}</div>
+          ${about.can_check ? `<div class="upd-status" id="updStatus" aria-live="polite"></div>` : ''}
+        </div>
+        ${about.can_check ? `<button type="button" class="btn sm" id="updCheck">${ico('refresh')}${t('btnCheckUpdate')}</button>` : ''}
+      </div>
+      ${sw('check_updates', t('setAutoUpdTitle'), t('setAutoUpdDesc'))}
+      <div class="set-row about-row about-meta">
+        <div class="about-links">
+          ${about.repo ? `<a href="${esc(about.repo)}" target="_blank" rel="noopener">${t('aboutSource')}${ico('ext')}</a>` : ''}
+          ${about.license_url ? `<a href="${esc(about.license_url)}" target="_blank" rel="noopener">${t('aboutLicense', { name: esc(about.license) })}${ico('ext')}</a>` : ''}
+          ${about.notices_url ? `<a href="${esc(about.notices_url)}" target="_blank" rel="noopener">${t('aboutNotices')}${ico('ext')}</a>` : ''}
+          ${about.issues_url ? `<a href="${esc(about.issues_url)}" target="_blank" rel="noopener">${t('aboutIssues')}${ico('ext')}</a>` : ''}
+        </div>
+        <div class="about-foot small faint">${esc(about.copyright)} · ${t('aboutOpenSource')}</div>
+      </div>
+    </div></div>` : '';
   m.innerHTML = `<div class="page narrow"><div class="head"><div class="grow"><h1>${t('setTitle')}</h1>
       <div class="sub">${t('setSub')}</div></div></div>
     <div class="set-group"><div class="set-title">${t('setLangGroup')}</div><div class="card">
@@ -1430,12 +1563,24 @@ async function viewSettings(m) {
       <div class="model-row"><span>${t('modFast')}</span><b>${esc(d.models.fast)}</b><span class="small faint">${t('modFastDesc')}</span></div>
       <div class="model-row"><span>${t('modFallback')}</span><b>${esc(d.fallbacks.join(', '))}</b><span class="small faint">${t('modFallbackDesc')}</span></div>
       <div class="small faint" style="padding:10px 16px 14px">${t('modFooter', { path: esc(d.api_key.env_file), file: esc(d.api_key.env_file.split('/').pop()) })}</div>
-    </div></div></div>`;
+    </div></div>
+    ${aboutHtml}</div>`;
   const save = async (patch, silent = false) => { try { const r = await api('/api/settings', { json: patch }); if (!silent) toast(t('toastSetSaved')); return r; } catch (e) { toast(e.message, 'error'); return null; } };
   $('#uiLangSel').onchange = e => setLang(e.target.value);
   $('#noteLangSel').onchange = e => save({ note_lang: e.target.value });
-  $$('.switch input').forEach(i => i.onchange = () => { if (i.dataset.k === 'redact_pii') $('#piiPols').classList.toggle('hidden', !i.checked); save({ [i.dataset.k]: i.checked }); });
+  $$('.switch input').forEach(i => i.onchange = async () => {
+    if (i.dataset.k === 'redact_pii') $('#piiPols').classList.toggle('hidden', !i.checked);
+    const r = await save({ [i.dataset.k]: i.checked });
+    if (r && i.dataset.k === 'check_updates' && i.checked) {
+      const u = await checkUpdate(false);
+      if (u?.available) renderUpdStatus(u);
+    }
+  });
   $$('[data-pol]').forEach(i => i.onchange = () => save({ pii_policies: $$('[data-pol]:checked').map(x => x.dataset.pol) }));
+  if (about?.can_check) {
+    $('#updCheck').onclick = runUpdateCheck;
+    if (S.update?.available) renderUpdStatus(S.update);
+  }
   let terms = [...(st.keyterms || [])];
   const termsList = $('#termsList'), termIn = $('#termIn'), termAdd = $('#termAdd');
   const drawTerms = () => {
@@ -1596,4 +1741,4 @@ async function tick() {
     if (r.name === 'record' && !!S.status.recorder?.active !== !!$('#lvTimer')) render();
   } catch (e) { }
 }
-(async () => { try { await refreshStatus(); } catch (e) { } render(); setInterval(tick, 4000); setInterval(pollRecorder, 500); })();
+(async () => { try { await refreshStatus(); } catch (e) { } render(); checkUpdate(false); setInterval(tick, 4000); setInterval(pollRecorder, 500); setInterval(() => checkUpdate(false), 6 * 3600 * 1000); })();

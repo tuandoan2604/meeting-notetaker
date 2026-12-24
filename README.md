@@ -2,6 +2,8 @@
 
 Trợ lý ghi chú cuộc họp chạy trên máy Mac, dùng **AssemblyAI** để chép lời và tóm tắt.
 
+Dự án mã nguồn mở · [Tải bản ứng dụng (DMG)](https://notetaker.trustsoft.stream/Meeting-Notetaker-0.3.0.dmg) · [Mã nguồn](https://github.com/tuandoan2604/meeting-notetaker) · [Giấy phép MIT](LICENSE)
+
 - **Ghi cuộc họp** Google Meet, Microsoft Teams, Zoom hoặc họp trực tiếp ngay trên máy, không cần mời bot vào phòng.
 - **Chép lời hàng loạt** video, tệp âm thanh, thư mục trên máy, Google Drive (công khai hoặc riêng tư) và YouTube (video, danh sách phát, kênh, buổi phát trực tiếp).
 - **Trích ảnh slide và màn hình** trong video, đọc chữ trên ảnh bằng Apple Vision rồi chèn đúng vị trí trong bản chép lời.
@@ -30,6 +32,14 @@ Dành cho người dùng, không cần Terminal, Homebrew, Python hay Xcode.
 4. Lần đầu ghi cuộc họp, macOS sẽ hỏi quyền **Micro** và **Ghi màn hình & âm thanh hệ thống** cho Meeting Notetaker; hãy cho phép.
 
 Dữ liệu (ghi chú, âm thanh, cơ sở dữ liệu, `config.env`) nằm trong `~/Library/Application Support/Meeting Notetaker`, nhật ký trong `~/Library/Logs/Meeting Notetaker`. Đóng cửa sổ thì ứng dụng vẫn chạy tiếp các mục đang xử lý; thoát hẳn bằng ⌘Q. Bản hiện tại chỉ chạy trên Mac Apple Silicon (M1 trở lên).
+
+## Cập nhật ứng dụng
+
+Khi có phiên bản mới, ứng dụng hiện thông báo ở thanh bên ("Đã có bản x.y.z") kèm nút **Tải về**. Có thể kiểm tra thủ công trong **Cài đặt › Giới thiệu › Kiểm tra bản mới**, hoặc từ trình đơn ứng dụng (**Kiểm tra bản cập nhật…**).
+
+Để cập nhật: tải tệp `.dmg` mới, mở tệp, kéo **Meeting Notetaker** vào thư mục **Applications** và chọn **Replace**. Ứng dụng không tự cài đặt. Ghi chú, bản chép lời và cài đặt đều được giữ nguyên vì dữ liệu nằm tại `~/Library/Application Support/Meeting Notetaker`, bên ngoài bản ứng dụng.
+
+Về quyền riêng tư: khi ứng dụng đang mở, việc kiểm tra chỉ tải một tệp tĩnh nhỏ (`https://notetaker.trustsoft.stream/latest.json`) tối đa 6 giờ một lần và không gửi dữ liệu nào về người dùng hay ghi chú. Có thể tắt trong **Cài đặt › Giới thiệu › Tự kiểm tra bản mới**. Khi chạy từ mã nguồn, biến môi trường `UPDATE_URL` đổi địa chỉ kiểm tra; để trống sẽ tắt việc kiểm tra.
 
 ## Cài đặt từ mã nguồn
 
@@ -234,3 +244,39 @@ SIGN_IDENTITY="Developer ID Application: <Tên> (<TEAMID>)" NOTARY_PROFILE=notet
 ```
 
 Biến khác: `VERSION` (mặc định lấy từ `pyproject.toml`), `INCLUDE_DENO=0` (bỏ deno, nhẹ hơn ~80 MB nhưng tải YouTube có thể lỗi), `SKIP_DMG=1`.
+
+## Phát hành bản mới
+
+1. Tăng `version` trong `pyproject.toml` và sửa liên kết tải ở đầu README, sau đó commit.
+2. Đóng gói, ký và notarize (tạo tệp `dist/Meeting-Notetaker-<phiên bản>.dmg`):
+
+   ```bash
+   SIGN_IDENTITY="Developer ID Application: <Tên> (<TEAMID>)" NOTARY_PROFILE=notetaker ./scripts/build_app.sh
+   ```
+
+3. Tạo tệp manifest `dist/latest.json` (gồm phiên bản, số bản dựng, đường dẫn tải, SHA-256, dung lượng và ghi chú phát hành; phiên bản được đọc từ bản ứng dụng bên trong DMG):
+
+   ```bash
+   scripts/make_manifest.py dist/Meeting-Notetaker-<phiên bản>.dmg --notes-vi "…" --notes-en "…"
+   ```
+
+4. Tải tệp DMG lên trước, sau đó tải `latest.json` lên bucket Cloudflare R2 `meeting-notetaker` (phục vụ tại `https://notetaker.trustsoft.stream`). Thứ tự tải rất quan trọng vì ứng dụng bắt đầu báo bản cập nhật ngay khi `latest.json` thay đổi.
+5. Kiểm tra:
+
+   ```bash
+   curl https://notetaker.trustsoft.stream/latest.json
+   ```
+
+   Các bản ứng dụng đã cài sẽ hiện thông báo trong vòng 6 giờ, hoặc ngay lập tức khi chọn **Kiểm tra bản mới**.
+
+Các tệp DMG cũ được giữ lại trong bucket để các liên kết trước đó vẫn hoạt động.
+
+## Giấy phép
+
+Mã nguồn phát hành theo giấy phép MIT, Copyright © 2026 Tuannodev; xem [`LICENSE`](LICENSE).
+
+Bản ứng dụng đóng gói kèm FFmpeg/FFprobe (GPL-3.0-or-later, tệp thực thi riêng), Deno (MIT), Python và các thư viện; chi tiết trong [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md).
+
+Việc chép lời và tóm tắt dùng AssemblyAI bằng khóa API của chính người dùng. Dự án không vận hành máy chủ riêng và không thu thập dữ liệu sử dụng.
+
+Đóng góp và báo lỗi có thể gửi qua [GitHub Issues](https://github.com/tuandoan2604/meeting-notetaker/issues).
