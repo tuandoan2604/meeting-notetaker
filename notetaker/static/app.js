@@ -51,6 +51,8 @@ const I = {
   smile: '<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01"/><path d="M15 9h.01"/>',
   target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
   bolt: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+  chevUp: '<path d="m18 15-6-6-6 6"/>',
+  chevDown: '<path d="m6 9 6 6 6-6"/>',
 };
 // Logo thương hiệu (giữ màu gốc): Google Drive, YouTube, thư mục kiểu Finder
 const BRAND = {
@@ -144,12 +146,12 @@ async function setLang(l) {
 const miniProgress = st => { const i = STEPS.indexOf(st); return `<div class="mini-progress">${STEPS.map((_, k) => `<i class="${k < i ? 'on' : k === i ? 'cur' : ''}"></i>`).join('')}</div>`; };
 
 // ---------------------------------------------------------------- state & router
-const S = { status: null, colls: [], items: [], filter: 'all', type: '', q: '', page: 1, pageSize: 50, lastColl: undefined, item: null, chat: [], scan: null, recMode: localStorage.getItem('recMode') || 'online', follow: true };
+const S = { status: null, colls: [], items: [], filter: 'all', type: '', q: '', page: 1, pageSize: 50, lastColl: undefined, item: null, chat: [], scan: null, recMode: localStorage.getItem('recMode') || 'online', follow: true, editLine: null };
 function route() { const h = location.hash.replace(/^#\/?/, ''); const [name, ...rest] = h.split('/'); return { name: name || 'library', arg: rest.map(decodeURIComponent).join('/') }; }
 window.addEventListener('hashchange', () => { closePalette(); closeLightbox(); $('#main').scrollTop = 0; render(); });
 
 async function render() {
-  const r = route(); renderNav(r); clearTimeout(S.itemTimer); stopPlayerPoll();
+  const r = route(); renderNav(r); clearTimeout(S.itemTimer); stopPlayerPoll(); closeSpkPop(); S.editLine = null;
   const m = $('#main');
   try {
     if (r.name === 'item') await viewItem(m, r.arg);
@@ -332,7 +334,7 @@ async function viewItem(m, arg) {
         <div class="meta-line"><span id="itBadge">${it.status !== 'done' ? badge(it.status, it.progress) : ''}</span>
           ${tl ? `<span class="tag">${esc(tl)}</span>` : ''}
           <span>${ico('cal')}${fmtDate(it.recorded_at)}</span>${it.duration ? `<span>${ico('clock')}${fmtDur(it.duration)}</span>` : ''}<span>${ico(ic)}${label}</span>
-          ${Object.keys(names).length ? `<span class="avatars">${Object.entries(names).slice(0, 5).map(([k, n]) => avatar(k, n)).join('')}</span>` : ''}
+          <span class="avatars${Object.keys(names).length ? '' : ' hidden'}" id="itAvatars">${Object.entries(names).slice(0, 5).map(([k]) => avatar(k, spk(k))).join('')}</span>
           ${['youtube', 'gdrive'].includes(it.source_type) ? `<a href="${esc(it.source)}" target="_blank">${ico('ext')}${t('openSource')}</a>` : ''}</div></div>
       <div class="toolbar">
         <button class="btn" onclick="askThis()">${ico('chat')}${t('askThisBtn')}</button>
@@ -360,10 +362,22 @@ async function viewItem(m, arg) {
       <div class="rail-body" id="trList">${transcriptHtml('')}</div>
     </aside></div>`;
   $('#moreBtn').onclick = e => { e.stopPropagation(); $('#menu').classList.toggle('hidden'); };
-  $('#trq').oninput = e => { $('#trList').innerHTML = transcriptHtml(e.target.value); };
+  $('#trq').oninput = e => { closeSpkPop(); S.editLine = null; $('#trList').innerHTML = transcriptHtml(e.target.value); };
   $('#followBtn').onclick = () => { S.follow = !S.follow; $('#followBtn').classList.toggle('accent', S.follow); };
-  $('#trList').onclick = e => { const el = e.target.closest('[data-t]'); if (el && !e.target.closest('.rail-frame')) seek(+el.dataset.t); };
-  $$('.task .box').forEach(b => b.onclick = () => { const t = b.closest('.task'); t.classList.toggle('done'); localStorage.setItem(`task:${it.id}:${t.dataset.i}`, t.classList.contains('done') ? '1' : ''); });
+  $('#trList').onclick = e => {
+    const spkBtn = e.target.closest('[data-spk-edit]');
+    if (spkBtn) { e.stopPropagation(); openSpkPop(spkBtn.dataset.spkEdit, spkBtn); return; }
+    const editBtn = e.target.closest('[data-edit-line]');
+    if (editBtn) { e.stopPropagation(); openLineEdit(+editBtn.dataset.editLine, editBtn.closest('.seg-line')); return; }
+    if (e.target.closest('.seg-editor, .seg-line.editing, textarea, .rail-frame')) return;
+    const el = e.target.closest('[data-t]');
+    if (el) seek(+el.dataset.t);
+  };
+  $('.notes').onclick = e => {
+    const spkBtn = e.target.closest('[data-spk-edit]');
+    if (spkBtn) { e.stopPropagation(); openSpkPop(spkBtn.dataset.spkEdit, spkBtn); }
+  };
+  bindTasks(it.id);
   if (yt) setupYouTube(yt); if (hasAudio) setupAudio();
   if (focus === 'transcript') $('#trq').focus();
   if (act) pollItemProgress(m, id, arg, it.status);
@@ -442,9 +456,9 @@ function docSections(it) {
   const quotes = r.highlights?.length ? r.highlights.map(h => `<div class="quote">“${esc(h.quote)}”<div class="by">${avatar(h.speaker, spk(h.speaker))}${esc(shortName(spk(h.speaker)))}<button class="ts" onclick="seek(${parseTs(h.time)})">${esc(h.time || '')}</button></div></div>`).join('') : '';
   const cnt = {}; for (const u of it.utterances || []) cnt[u.spk] = (cnt[u.spk] || 0) + (u.e - u.s);
   const tot = Object.values(cnt).reduce((a, b) => a + b, 0) || 1;
-  const talk = Object.keys(it.speaker_names || {}).length ? `<div class="talk">${Object.entries(it.speaker_names).map(([k]) => { const n = spk(k); return `<div class="talk-row">${avatar(k, n)}
-    <span class="clamp1" title="${esc(n)}">${esc(shortName(n))}${spkTag(it, k)}${it.speaker_suggest?.[k] ? ` <span class="small faint" style="font-weight:400" title="${esc(t('evidenceTitle', { ev: it.speaker_suggest[k].evidence }))}">${esc(t('suggestInline', { name: it.speaker_suggest[k].name }))}</span>` : ''}</span><div class="bar"><i style="width:${Math.round((cnt[k] || 0) / tot * 100)}%;background:${colorOf(k)}"></i></div><span class="pct">${Math.round((cnt[k] || 0) / tot * 100)}%</span></div>`; }).join('')}</div>
-    <details style="margin-top:12px" ${S.spkOpen ? 'open' : ''}><summary class="small faint" style="cursor:pointer">${t('renameSpeakers')}</summary>
+  const talk = Object.keys(it.speaker_names || {}).length ? `<div class="talk">${Object.entries(it.speaker_names).map(([k]) => { const n = spk(k); return `<div class="talk-row"><button type="button" class="spk-av" data-spk-edit="${esc(k)}" title="${esc(t('renameSpkTitle'))}">${avatar(k, n)}</button>
+    <span class="talk-who"><button type="button" class="spk-name" data-spk-edit="${esc(k)}" title="${esc(t('renameSpkTitle'))}">${esc(shortName(n))}</button>${spkTag(it, k)}${it.speaker_suggest?.[k] ? `<span class="small faint" style="font-weight:400" title="${esc(t('evidenceTitle', { ev: it.speaker_suggest[k].evidence }))}">${esc(t('suggestInline', { name: it.speaker_suggest[k].name }))}</span>` : ''}</span><div class="bar"><i style="width:${Math.round((cnt[k] || 0) / tot * 100)}%;background:${colorOf(k)}"></i></div><span class="pct">${Math.round((cnt[k] || 0) / tot * 100)}%</span></div>`; }).join('')}</div>
+    <details id="spkDetails" style="margin-top:12px" ${S.spkOpen ? 'open' : ''}><summary class="small faint" style="cursor:pointer">${t('renameSpeakers')}</summary>
     <div class="field" style="margin-top:10px">${t('participantsLabel')} <span class="small faint" style="font-weight:400">${t('participantsHint')}</span>
       <div class="row"><input class="input grow" id="spkPeople" placeholder="${esc(t('participantsPh'))}" value="${esc(((it.meta || {}).participants || JSON.parse(localStorage.getItem('participants') || '[]')).join(', '))}">
       <button class="btn sm accent" id="spkAI" onclick="identifySpk()">${ico('spark')}${t('btnSuggestAI')}</button></div></div>
@@ -485,17 +499,19 @@ function sentimentHtml(it) {
   return `<div class="senti">${rows}</div>${neg ? `<div class="small faint" style="margin:12px 0 6px">${t('sentiNegHeader')}</div>${neg}` : ''}`;
 }
 function transcriptHtml(q) {
-  const it = S.item, ql = fold(q.trim()), frames = ql ? [] : [...(it.frames || [])];
+  const it = S.item, ql = fold(q.trim()), frames = ql ? [] : [...(it.frames || [])], utts = it.utterances || [], canEdit = !ACTIVE.has(it.status);
   let h = '', prev = null;
   const fh = f => `<div class="rail-frame" onclick="openLightbox('/api/items/${it.id}/frames/${f.file}')"><img loading="lazy" src="/api/items/${it.id}/frames/${f.file}" alt="">
     <div class="cap"><span class="faint small">${ico('image')} ${f.page ? t('pageLabel', { n: f.page }) : t('onScreenAt', { ts: fmtTs(f.t) })}</span><b class="clamp2">${esc(f.title || t('screenFallback'))}</b></div></div>`;
-  for (const u of it.utterances || []) {
+  for (let i = 0; i < utts.length; i++) {
+    const u = utts[i];
     while (frames.length && frames[0].t <= u.s + 1000) h += fh(frames.shift());
     if (ql && !fold(u.text).includes(ql)) continue;
     const cont = prev === u.spk && !ql, n = spk(u.spk);
-    h += `<div class="seg-line ${cont ? 'cont' : ''}" data-t="${u.s}" data-e="${u.e}">${avatar(u.spk, n)}<div>
-      ${cont ? '' : `<div class="who"><span style="color:${colorOf(u.spk)}">${esc(shortName(n))}</span><span class="ts">${fmtTs(u.s)}</span></div>`}
-      <div class="txt">${ql ? highlight(u.text, q) : esc(u.text)}</div></div></div>`;
+    const editBtn = canEdit ? `<button type="button" class="btn icon ghost seg-edit" data-edit-line="${i}" title="${esc(t('editLineTitle'))}" aria-label="${esc(t('editLineTitle'))}">${ico('edit')}</button>` : '';
+    h += `<div class="seg-line ${cont ? 'cont' : ''}" data-i="${i}" data-t="${u.s}" data-e="${u.e}"><button type="button" class="spk-av" data-spk-edit="${esc(u.spk)}" title="${esc(t('renameSpkTitle'))}" ${cont ? 'tabindex="-1" aria-hidden="true"' : ''}>${avatar(u.spk, n)}</button><div>
+      ${cont ? '' : `<div class="who"><button type="button" class="spk-name" data-spk-edit="${esc(u.spk)}" style="color:${colorOf(u.spk)}" title="${esc(t('renameSpkTitle'))}">${esc(shortName(n))}</button><span class="ts">${fmtTs(u.s)}</span></div>`}
+      <div class="txt">${ql ? highlight(u.text, q) : esc(u.text)}</div></div>${editBtn}</div>`;
     prev = u.spk;
   }
   h += frames.map(fh).join('');
@@ -511,13 +527,14 @@ function syncTranscript() {
   const ms = currentMs(); if (ms < 0 || (ms < 500 && !playing())) return;
   let cur = null; for (const el of $$('.seg-line')) { if (+el.dataset.t <= ms + 300) cur = el; else break; }
   $$('.seg-line.now').forEach(e => e !== cur && e.classList.remove('now'));
-  if (cur && !cur.classList.contains('now')) { cur.classList.add('now'); if (S.follow && playing()) cur.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+  if (cur && !cur.classList.contains('now')) { cur.classList.add('now'); if (S.follow && playing() && S.editLine === null) cur.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
   if (PL.kind === 'audio') { const a = $('#aud'), d = a.duration || S.item.duration || 1; $('#trkFill').style.width = (a.currentTime / d * 100) + '%'; $('#ptime').textContent = `${fmtTs(a.currentTime * 1000)} / ${fmtTs(d * 1000)}`; }
 }
 function setupAudio() {
   PL.kind = 'audio'; const a = $('#aud');
-  $('#pp').onclick = () => a.paused ? a.play() : a.pause();
-  a.onplay = () => $('#pp').innerHTML = ico('pause'); a.onpause = () => $('#pp').innerHTML = ico('play');
+  const pp = $('#pp');  // pause fires after the view is gone when navigating away mid-playback
+  pp.onclick = () => a.paused ? a.play() : a.pause();
+  a.onplay = () => pp.innerHTML = ico('pause'); a.onpause = () => pp.innerHTML = ico('play');
   $('#trk').onclick = e => { const r = e.currentTarget.getBoundingClientRect(); a.currentTime = (e.clientX - r.left) / r.width * (a.duration || S.item.duration || 0); syncTranscript(); };
   PL.timer = setInterval(syncTranscript, 400);
 }
@@ -534,7 +551,186 @@ function seek(ms) {
   else if (it.source_type === 'youtube') window.open(it.source + (it.source.includes('?') ? '&' : '?') + 't=' + Math.floor(ms / 1000) + 's', '_blank');
   setTimeout(syncTranscript, 300);
 }
-async function saveSpk() { const sp = {}; $$('[data-spk]').forEach(i => sp[i.dataset.spk] = i.value); await api(`/api/items/${S.item.id}/speakers`, { json: { speakers: sp } }); toast(t('toastSpkSaved')); render(); }
+function bindTasks(id) {
+  $$('.task .box').forEach(b => b.onclick = () => {
+    const task = b.closest('.task');
+    task.classList.toggle('done');
+    localStorage.setItem(`task:${id}:${task.dataset.i}`, task.classList.contains('done') ? '1' : '');
+  });
+}
+async function refreshItem() {
+  if (!S.item) return;
+  closeSpkPop(); S.editLine = null;
+  const id = S.item.id, notes = $('.notes'), tr = $('#trList'), det = $('#spkDetails');
+  const notesY = notes ? notes.scrollTop : 0, trY = tr ? tr.scrollTop : 0;
+  if (det) S.spkOpen = det.open;
+  const it = S.item = await api('/api/items/' + id);
+  if (route().name !== 'item' || route().arg.split('/')[0] !== id) return;
+  const r = it.recap || {}, names = it.speaker_names || {};
+  const h1 = $('.title-block h1'); if (h1) h1.textContent = r.title || it.title;
+  const av = $('#itAvatars');
+  if (av) {
+    av.innerHTML = Object.entries(names).slice(0, 5).map(([k]) => avatar(k, spk(k))).join('');
+    av.classList.toggle('hidden', !Object.keys(names).length);
+  }
+  const doc = $('.doc'); if (doc) doc.innerHTML = docSections(it);
+  bindTasks(id);
+  if (tr) {
+    tr.innerHTML = transcriptHtml($('#trq')?.value || '');
+    // Restore scrollTop without triggering smooth-scroll animation
+    tr.style.scrollBehavior = 'auto';
+    tr.scrollTop = trY;
+    tr.style.scrollBehavior = '';
+  }
+  if (notes) notes.scrollTop = notesY;
+  syncTranscript();
+}
+let SPK_POP = null;
+function closeSpkPop() {
+  if (!SPK_POP) return;
+  SPK_POP.cleanup();
+  SPK_POP = null;
+}
+function openSpkPop(label, anchor) {
+  $('#menu')?.classList.add('hidden');
+  if (SPK_POP && SPK_POP.anchor === anchor) { closeSpkPop(); return; }
+  closeSpkPop();
+  const it = S.item; if (!it) return;
+  const raw = it.speaker_names?.[label] || '';
+  const current = (!it.speaker_source?.[label] || raw === 'Người nói ' + label) ? '' : raw;
+  const g = it.speaker_suggest?.[label];
+  const pop = document.createElement('div');
+  pop.className = 'spk-pop';
+  pop.setAttribute('role', 'dialog');
+  pop.setAttribute('aria-label', t('renameSpkTitle'));
+  pop.innerHTML = `<div class="small faint">${esc(t('speakerDefault', { k: label }))}</div>
+    <div class="spk-pop-row"><input class="input grow" id="spkPopIn" value="${esc(current)}" placeholder="${esc(t('speakerPh'))}" autocomplete="off">
+      <button type="button" class="btn sm accent" id="spkPopSave">${esc(t('btnSave'))}</button></div>
+    ${g ? `<button type="button" class="chip" id="spkPopSug" title="${esc(t('evidenceTitle', { ev: g.evidence || '' }))}">${ico('spark')}${esc(t('aiSuggestChip', { name: g.name }))}</button>` : ''}`;
+  document.body.appendChild(pop);
+  const rect = anchor.getBoundingClientRect(), pr = pop.getBoundingClientRect();
+  let left = Math.max(8, Math.min(rect.left, window.innerWidth - pr.width - 8));
+  let top = rect.bottom + 6;
+  if (top + pr.height > window.innerHeight - 8) top = Math.max(8, rect.top - pr.height - 6);
+  pop.style.left = left + 'px';
+  pop.style.top = top + 'px';
+  const tr = $('#trList'), notes = $('.notes');
+  const onOut = e => { if (!pop.contains(e.target)) closeSpkPop(); };
+  const onKey = e => { if (e.key === 'Escape') { e.preventDefault(); closeSpkPop(); anchor.focus?.(); } };
+  const opened = Date.now(), onScroll = () => { if (Date.now() - opened > 250) closeSpkPop(); };  // ignore the scroll that was already in flight
+  document.addEventListener('click', onOut);
+  document.addEventListener('keydown', onKey);
+  tr?.addEventListener('scroll', onScroll, { passive: true });
+  notes?.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+  SPK_POP = {
+    anchor,
+    cleanup() {
+      pop.remove();
+      document.removeEventListener('click', onOut);
+      document.removeEventListener('keydown', onKey);
+      tr?.removeEventListener('scroll', onScroll);
+      notes?.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    },
+  };
+  const inp = pop.querySelector('#spkPopIn'), btn = pop.querySelector('#spkPopSave'), sug = pop.querySelector('#spkPopSug');
+  const submit = async () => {
+    btn.disabled = true; inp.disabled = true;
+    try {
+      await api('/api/items/' + it.id + '/speakers', { json: { speakers: { [label]: inp.value.trim() } } });
+      closeSpkPop();
+      toast(t('toastSpkSaved'));
+      await refreshItem();
+    } catch (e) {
+      toast(e.message, 'error');
+      btn.disabled = false; inp.disabled = false; inp.focus();
+    }
+  };
+  btn.onclick = submit;
+  inp.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); submit(); } };
+  if (sug) sug.onclick = () => { inp.value = g.name; inp.focus(); inp.select(); };
+  inp.focus(); inp.select();
+}
+function cancelLineEdit() {
+  if (S.editLine === null) return;
+  const i = S.editLine;
+  S.editLine = null;
+  const line = $(`#trList .seg-line[data-i="${i}"]`);
+  const u = S.item?.utterances?.[i];
+  if (line) {
+    const txt = line.querySelector('.txt'), q = $('#trq')?.value || '';
+    if (txt && u) txt.innerHTML = q.trim() ? highlight(u.text, q) : esc(u.text);
+    line.classList.remove('editing');
+  }
+}
+function openLineEdit(i, lineEl) {
+  closeSpkPop();
+  cancelLineEdit();
+  const it = S.item, u = it?.utterances?.[i], txtEl = lineEl?.querySelector('.txt');
+  if (!u || !txtEl) return;
+  S.editLine = i;
+  lineEl.classList.add('editing');
+  txtEl.innerHTML = `<div class="seg-editor">
+    <textarea class="input seg-ta" rows="1"></textarea>
+    <div class="seg-editor-foot">
+      <span class="small faint">${esc(t('editLineHint'))}</span>
+      <div class="row">
+        <button type="button" class="btn sm" data-act="cancel">${esc(t('btnCancel'))}</button>
+        <button type="button" class="btn sm accent" data-act="save">${esc(t('btnSave'))}</button>
+      </div>
+    </div></div>`;
+  const ta = txtEl.querySelector('textarea'), saveBtn = txtEl.querySelector('[data-act="save"]'), cancelBtn = txtEl.querySelector('[data-act="cancel"]');
+  ta.value = u.text || '';
+  const fit = () => { ta.style.height = 'auto'; ta.style.height = Math.max(36, ta.scrollHeight) + 'px'; };
+  ta.oninput = fit; fit();
+  const save = async () => {
+    const raw = ta.value;
+    if (raw.trim().replace(/\s+/g, ' ') === (u.text || '').trim().replace(/\s+/g, ' ')) { cancelLineEdit(); return; }
+    saveBtn.disabled = true; ta.disabled = true;
+    try {
+      const r = await api('/api/items/' + it.id + '/utterances/' + i, { method: 'PATCH', json: { text: raw } });
+      u.text = r.text;
+      S.editLine = null;
+      const q = $('#trq')?.value || '';
+      txtEl.innerHTML = q.trim() ? highlight(r.text, q) : esc(r.text);
+      lineEl.classList.remove('editing');
+      toast(t('toastLineSaved'));
+      if (r.change) {
+        const { find, replace, others } = r.change;
+        const all = await choiceBox({
+          title: t('replaceAllTitle', { n: others }),
+          body: t('replaceAllBody', { n: others, find: esc(find), replace: esc(replace) }),
+          buttons: [
+            { v: false, label: t('btnOnlyThis') },
+            { v: true, label: t('btnReplaceAll'), cls: 'accent', focus: true },
+          ],
+        });
+        if (all) {
+          const x = await api('/api/items/' + it.id + '/replace', { json: { find, replace } });
+          toast(t('toastReplaced', { n: x.replaced, term: replace }));
+          await refreshItem();
+        }
+      }
+    } catch (e) {
+      toast(e.message, 'error', 6000);
+      saveBtn.disabled = false; ta.disabled = false; ta.focus();
+    }
+  };
+  cancelBtn.onclick = cancelLineEdit;
+  saveBtn.onclick = save;
+  ta.onkeydown = e => {
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); save(); }
+    else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); cancelLineEdit(); }
+  };
+  ta.focus();
+  ta.setSelectionRange(ta.value.length, ta.value.length);
+}
+async function saveSpk() {
+  const sp = {}; $$('[data-spk]').forEach(i => sp[i.dataset.spk] = i.value);
+  try { await api(`/api/items/${S.item.id}/speakers`, { json: { speakers: sp } }); toast(t('toastSpkSaved')); await refreshItem(); }
+  catch (e) { toast(e.message, 'error'); }
+}
 async function identifySpk() {
   const people = $('#spkPeople').value.split(/[,;\n]/).map(x => x.trim()).filter(Boolean), b = $('#spkAI');
   localStorage.setItem('participants', JSON.stringify(people));
@@ -791,8 +987,8 @@ function viewAdd(m) {
   d.onclick = e => { if (e.target === d || e.target.closest('#pickFiles') || !e.target.closest('button')) fi.click(); };
   d.ondragover = e => { e.preventDefault(); d.classList.add('over'); };
   d.ondragleave = e => { if (!d.contains(e.relatedTarget)) d.classList.remove('over'); };
-  d.ondrop = e => { e.preventDefault(); d.classList.remove('over'); upload(e.dataTransfer.files); };
-  fi.onchange = () => upload(fi.files);
+  d.ondrop = e => { e.preventDefault(); d.classList.remove('over'); upload([...e.dataTransfer.files]); };
+  fi.onchange = () => { const list = [...fi.files]; fi.value = ''; upload(list); };
   setSource(S.addMode, false);
   src.focus();
   if (S.scan) drawScan();
@@ -947,12 +1143,101 @@ async function runScan() {
     const c = $('#coll').value.trim(); S.scan = null; await refreshStatus(); location.hash = c ? collHref(c) : '#/';
   } catch (e) { toast(e.message, 'error', 8000); }
 }
+const MEDIA_EXTS = new Set(['mp4', 'mkv', 'mov', 'webm', 'avi', 'm4v', 'flv', 'wmv', 'ts', 'mp3', 'm4a', 'wav', 'aac', 'flac', 'ogg', 'opus', 'wma', 'amr', '3gp']);
+const isMediaFile = f => { const p = (f.name || '').split('.'); return p.length > 1 && MEDIA_EXTS.has(p.pop().toLowerCase()); };
+const stemOf = name => String(name || '').replace(/\.[^.]+$/, '');
+function mergeModal(avFiles) {
+  return new Promise(res => {
+    const order = [...avFiles].sort((a, b) => (a.name || '').localeCompare(b.name || '', undefined, { numeric: true, sensitivity: 'base' }));
+    let mode = 'separate', titleTouched = false;
+    const el = document.createElement('div');
+    el.className = 'modal-bg';
+    el.innerHTML = `<div class="modal merge-modal" role="dialog" aria-modal="true">
+      <h3>${esc(t('mergeTitle', { n: order.length }))}</h3>
+      <div class="merge-body">
+        <label class="merge-opt on" data-mode="separate"><input type="radio" name="mergeMode" value="separate" checked>
+          <div class="grow"><b>${esc(t('mergeSeparate'))}</b><div class="small muted">${esc(t('mergeSeparateDesc'))}</div></div></label>
+        <label class="merge-opt" data-mode="merge"><input type="radio" name="mergeMode" value="merge">
+          <div class="grow"><b>${esc(t('mergeOne'))}</b><div class="small muted">${esc(t('mergeOneDesc'))}</div></div></label>
+        <div class="merge-panel hidden" id="mergePanel">
+          <div class="merge-list" id="mergeList"></div>
+          <label class="field">${esc(t('mergeTitleLabel'))}<input class="input" id="mergeTitleIn" value="${esc(stemOf(order[0].name))}" autocomplete="off"></label>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <button type="button" class="btn" id="mgCancel">${esc(t('btnCancel'))}</button>
+        <button type="button" class="btn accent" id="mgOk">${esc(t('btnContinue'))}</button>
+      </div></div>`;
+    const listEl = el.querySelector('#mergeList'), panel = el.querySelector('#mergePanel'), titleIn = el.querySelector('#mergeTitleIn');
+    const drawOrder = (focusIdx, focusDir) => {
+      listEl.innerHTML = order.map((f, i) => `<div class="merge-row">
+        <span class="merge-idx">${i + 1}</span>
+        <span class="clamp1 grow" title="${esc(f.name)}">${esc(f.name)}</span>
+        <span class="small faint mono">${fmtSize(f.size)}</span>
+        <button type="button" class="btn icon ghost sm merge-mv" data-i="${i}" data-d="-1" ${i === 0 ? 'disabled' : ''} title="${esc(t('moveUp'))}" aria-label="${esc(t('moveUp'))}">${ico('chevUp')}</button>
+        <button type="button" class="btn icon ghost sm merge-mv" data-i="${i}" data-d="1" ${i === order.length - 1 ? 'disabled' : ''} title="${esc(t('moveDown'))}" aria-label="${esc(t('moveDown'))}">${ico('chevDown')}</button>
+      </div>`).join('');
+      if (focusIdx != null) {
+        const nextBtn = listEl.querySelector(`.merge-mv[data-i="${focusIdx}"][data-d="${focusDir}"]`);
+        if (nextBtn && !nextBtn.disabled) nextBtn.focus();
+      }
+    };
+    const syncMode = () => {
+      el.querySelectorAll('.merge-opt').forEach(o => o.classList.toggle('on', o.dataset.mode === mode));
+      panel.classList.toggle('hidden', mode !== 'merge');
+      if (mode === 'merge') drawOrder();
+    };
+    const done = v => { el.remove(); document.removeEventListener('keydown', onKey); res(v); };
+    const onKey = e => { if (e.key === 'Escape') done(null); };
+    const submit = () => done(mode === 'merge' ? { merge: true, order, title: titleIn.value.trim() || stemOf(order[0].name) } : { merge: false });
+    el.onclick = e => {
+      if (e.target === el) return done(null);
+      const mv = e.target.closest('.merge-mv');
+      if (mv && !mv.disabled) {
+        const i = +mv.dataset.i, d = +mv.dataset.d, j = i + d;
+        if (j >= 0 && j < order.length) {
+          [order[i], order[j]] = [order[j], order[i]];
+          if (!titleTouched) titleIn.value = stemOf(order[0].name);
+          drawOrder(j, d);
+        }
+      }
+    };
+    el.querySelectorAll('input[name="mergeMode"]').forEach(r => r.onchange = () => { mode = r.value; syncMode(); });
+    titleIn.oninput = () => { titleTouched = true; };
+    titleIn.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); submit(); } };
+    el.querySelector('#mgCancel').onclick = () => done(null);
+    el.querySelector('#mgOk').onclick = submit;
+    document.addEventListener('keydown', onKey);
+    document.body.appendChild(el);
+    el.querySelector('#mgOk').focus();
+  });
+}
 async function upload(files) {
-  if (!files.length) return;
+  const list = [...files]; if (!list.length) return;
+  const av = list.filter(isMediaFile), other = list.filter(f => !isMediaFile(f));
+  let plan = { merge: false };
+  if (av.length >= 2) {
+    plan = await mergeModal(av);
+    if (!plan) return;
+  }
   const coll = ($('#addColl')?.value || '').trim();
-  const fd = new FormData(); for (const f of files) fd.append('files', f); fd.append('collection', coll);
-  toast(t('toastUploading', { n: files.length }), '', 60000);
-  try { const r = await api('/api/upload', { method: 'POST', body: fd }); toast(t('toastUploaded', { n: r.added })); await refreshStatus(); location.hash = coll ? collHref(coll) : '#/'; } catch (e) { toast(e.message, 'error', 8000); }
+  const fd = new FormData();
+  if (plan.merge) {
+    for (const f of plan.order) fd.append('files', f);
+    for (const f of other) fd.append('files', f);
+    fd.append('merge', 'true');
+    fd.append('title', plan.title);
+  } else {
+    for (const f of list) fd.append('files', f);
+  }
+  fd.append('collection', coll);
+  toast(t('toastUploading', { n: list.length }), '', 60000);
+  try {
+    const r = await api('/api/upload', { method: 'POST', body: fd });
+    toast(plan.merge ? t('toastMerged', { n: plan.order.length }) : t('toastUploaded', { n: r.added }));
+    await refreshStatus();
+    location.hash = coll ? collHref(coll) : '#/';
+  } catch (e) { toast(e.message, 'error', 8000); }
 }
 
 // ---------------------------------------------------------------- record
@@ -1131,6 +1416,14 @@ async function viewSettings(m) {
       ${sw('redact_pii', t('setPiiTitle'), t('setPiiDesc'), pii)}
       ${sw('sentiment_analysis', t('setSentiTitle'), t('setSentiDesc'))}
     </div></div>
+    <div class="set-group"><div class="set-title">${t('setTermsGroup')}</div><div class="card terms-card">
+      <div class="small muted">${t('setTermsDesc')}</div>
+      <div class="terms-list" id="termsList"></div>
+      <div class="terms-row">
+        <input class="input grow" id="termIn" placeholder="${esc(t('setTermsPh'))}" autocomplete="off">
+        <button type="button" class="btn" id="termAdd">${ico('plus')}${t('btnAdd')}</button>
+      </div>
+    </div></div>
     <div class="set-group"><div class="set-title">${t('setModelsGroup')}</div><div class="card models">
       <div class="model-row"><span>${t('modStt')}</span><b>${esc(d.speech_models.join(' → '))}</b><span class="small faint">${t('modSttDesc')}</span></div>
       <div class="model-row"><span>${t('modSmart')}</span><b>${esc(d.models.smart)}</b><span class="small faint">${t('modSmartDesc')}</span></div>
@@ -1138,11 +1431,39 @@ async function viewSettings(m) {
       <div class="model-row"><span>${t('modFallback')}</span><b>${esc(d.fallbacks.join(', '))}</b><span class="small faint">${t('modFallbackDesc')}</span></div>
       <div class="small faint" style="padding:10px 16px 14px">${t('modFooter', { path: esc(d.api_key.env_file), file: esc(d.api_key.env_file.split('/').pop()) })}</div>
     </div></div></div>`;
-  const save = async (patch) => { try { await api('/api/settings', { json: patch }); toast(t('toastSetSaved')); } catch (e) { toast(e.message, 'error'); } };
+  const save = async (patch, silent = false) => { try { const r = await api('/api/settings', { json: patch }); if (!silent) toast(t('toastSetSaved')); return r; } catch (e) { toast(e.message, 'error'); return null; } };
   $('#uiLangSel').onchange = e => setLang(e.target.value);
   $('#noteLangSel').onchange = e => save({ note_lang: e.target.value });
   $$('.switch input').forEach(i => i.onchange = () => { if (i.dataset.k === 'redact_pii') $('#piiPols').classList.toggle('hidden', !i.checked); save({ [i.dataset.k]: i.checked }); });
   $$('[data-pol]').forEach(i => i.onchange = () => save({ pii_policies: $$('[data-pol]:checked').map(x => x.dataset.pol) }));
+  let terms = [...(st.keyterms || [])];
+  const termsList = $('#termsList'), termIn = $('#termIn'), termAdd = $('#termAdd');
+  const drawTerms = () => {
+    termsList.innerHTML = terms.length
+      ? terms.map((w, i) => `<span class="chip term-chip"><span>${esc(w)}</span><button type="button" class="term-x" data-ti="${i}" title="${esc(t('btnRemove'))}" aria-label="${esc(t('btnRemove'))} ${esc(w)}">&times;</button></span>`).join('')
+      : `<span class="small faint">${t('setTermsEmpty')}</span>`;
+  };
+  const addTerms = async () => {
+    const incoming = termIn.value.split(',').map(x => x.trim().replace(/\s+/g, ' ')).filter(Boolean);
+    if (!incoming.length) { termIn.focus(); return; }
+    termAdd.disabled = true;
+    const r = await save({ keyterms: [...terms, ...incoming] }, true);
+    termAdd.disabled = false;
+    if (!r) return;
+    terms = r.settings.keyterms || [];
+    termIn.value = '';
+    drawTerms();
+    const saved = new Set(terms.map(x => x.toLowerCase()));
+    toast(incoming.some(x => !saved.has(x.toLowerCase())) ? t('toastTermRejected') : t('toastSetSaved'));
+  };
+  termsList.onclick = async e => {
+    const x = e.target.closest('.term-x'); if (!x) return;
+    const r = await save({ keyterms: terms.filter((_, i) => i !== +x.dataset.ti) });
+    if (r) { terms = r.settings.keyterms || []; drawTerms(); }
+  };
+  termAdd.onclick = addTerms;
+  termIn.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); addTerms(); } };
+  drawTerms();
   const saveKey = async () => {
     const inp = $('#aaiKey'), btn = $('#aaiKeySave'), key = inp.value.trim();
     if (!key) { inp.focus(); return; }

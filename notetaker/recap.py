@@ -136,6 +136,89 @@ def transcript_text(simple: dict, item: dict | None = None) -> str:
     return "\n".join(lines)
 
 
+# ---------------------------------------------------------------- transcript edits
+
+_PUNCT = " \t\n.,;:!?…\"'“”‘’()[]"
+_RECAP_SKIP = {"speaker", "time", "start", "type"}  # speaker labels and timestamps, not prose
+
+
+def term_re(find: str) -> re.Pattern:
+    """Whole word/phrase, case-insensitive (\\w covers Vietnamese letters)."""
+    words = [re.escape(w) for w in unicodedata.normalize("NFC", find).split()]
+    return re.compile(r"(?<!\w)" + r"\s+".join(words) + r"(?!\w)", re.I)
+
+
+def _sub(rx: re.Pattern, repl: str, text: str) -> tuple[str, int]:
+    n = 0
+
+    def f(m: re.Match) -> str:
+        nonlocal n
+        n += m.group(0) != repl
+        return repl
+    return rx.sub(f, unicodedata.normalize("NFC", text)), n
+
+
+def _map_strings(obj, fn):
+    if isinstance(obj, str):
+        return fn(obj)
+    if isinstance(obj, list):
+        return [_map_strings(x, fn) for x in obj]
+    if isinstance(obj, dict):
+        return {k: v if k in _RECAP_SKIP else _map_strings(v, fn) for k, v in obj.items()}
+    return obj
+
+
+def self_containing(find: str, repl: str) -> bool:
+    """'DELTA' -> 'DELTA 2' is not idempotent: a second pass would give 'DELTA 2 2'."""
+    return bool(term_re(find).search(repl)) and find.casefold() != repl.casefold()
+
+
+def count_term(simple: dict, find: str, repl: str = "") -> int:
+    rx = term_re(find)
+    return sum(_sub(rx, repl, u["text"])[1] for u in simple["utterances"])
+
+
+def replace_term(item_id: str, find: str, repl: str) -> int:
+    """Replace in the transcript and the recap, then rewrite the note and the search index. -> transcript hits."""
+    item, simple = db.get_item(item_id), load_transcript(item_id)
+    rx, n = term_re(find), 0
+    for u in simple["utterances"]:
+        u["text"], k = _sub(rx, repl, u["text"])
+        n += k
+    save_transcript(item_id, simple)
+    if item.get("recap"):
+        db.upsert_item(item_id, recap=_map_strings(item["recap"], lambda s: _sub(rx, repl, s)[0]))
+    finalize(item_id, regenerate_recap=False)
+    return n
+
+
+def edit_diff(old: str, new: str) -> tuple[str, str] | None:
+    """One edited line -> (old phrase, new phrase) when a single short phrase changed, so the same fix can be offered elsewhere."""
+    a, b = old.split(), new.split()
+    while a and b and a[0] == b[0]:
+        a, b = a[1:], b[1:]
+    while a and b and a[-1] == b[-1]:
+        a, b = a[:-1], b[:-1]
+    find, repl = " ".join(a).strip(_PUNCT), " ".join(b).strip(_PUNCT)
+    if not find or not repl or find == repl or len(a) > 5 or len(b) > 6 or self_containing(find, repl):
+        return None
+    return find, repl
+
+
+def rename_in_recap(item: dict, spk: str, old: str, new: str) -> dict:
+    """The LLM-written recap still says 'Người nói B' after a rename; carry the new name over."""
+    r = item.get("recap")
+    if not r or old == new:
+        return item
+    if old == f"Người nói {spk}":
+        for placeholder in (old, f"Speaker {spk}"):
+            rx = term_re(placeholder)
+            r = _map_strings(r, lambda s, rx=rx: rx.sub(lambda m: new, s))
+    else:  # real name: only fields that are exactly the name (e.g. task owner), else 'anh Minh' -> 'anh Anh Minh'
+        r = _map_strings(r, lambda s: new if s.strip().casefold() == old.casefold() else s)
+    return db.upsert_item(item["id"], recap=r)
+
+
 def _frame_text(f: dict) -> str:
     return "\n".join(x for x in (f"[Màn hình] {f.get('title') or ''}", f.get("summary"), f.get("clean_text") or f.get("ocr")) if x)
 

@@ -638,3 +638,55 @@ svg.logo { stroke: none; fill: initial; }
   .ent-row { grid-template-columns: 1fr; gap: 4px; } .ent-type { padding: 0; }
   .models .model-row { grid-template-columns: 1fr; } .models .model-row > span:first-child { grid-row: auto; }
 }
+
+/* ---------- inline speaker rename & transcript line edit ---------- */
+.spk-av { border: 0; background: none; padding: 0; border-radius: 50%; cursor: pointer; display: inline-flex; align-self: start; }
+.spk-av:hover .avatar { filter: brightness(1.08); }
+.spk-av:focus-visible, .spk-name:focus-visible, .seg-edit:focus-visible, .merge-mv:focus-visible, .term-x:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.seg-line.cont .spk-av { visibility: hidden; height: 0; overflow: hidden; pointer-events: none; }
+.spk-name { border: 0; background: none; padding: 0 3px; margin: 0 -3px; border-radius: 4px; font: inherit; font-weight: 600; cursor: pointer; text-align: left; }
+.spk-name:hover { text-decoration: underline; text-underline-offset: 2px; }
+.talk-row .spk-av { align-self: center; }
+.talk-row .spk-name { font-weight: 500; color: var(--text); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.talk-who { display: flex; align-items: baseline; gap: 4px; min-width: 0; }
+.talk-who > .small { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.spk-pop { position: fixed; z-index: 110; width: 256px; max-width: calc(100vw - 16px); padding: 10px; border-radius: var(--r); background: var(--panel); border: 1px solid var(--line); box-shadow: var(--sh-3); display: flex; flex-direction: column; gap: 8px; animation: up .12s ease; }
+.spk-pop-row { display: flex; gap: 6px; align-items: center; }
+.spk-pop-row .input { height: 28px; font-size: 12.5px; }
+.spk-pop .chip { align-self: flex-start; max-width: 100%; height: auto; min-height: 24px; padding: 3px 9px; line-height: 1.35; text-align: left; }
+.seg-line { position: relative; padding-right: 34px; }
+.seg-edit { position: absolute; top: 5px; right: 5px; width: 24px; height: 24px; border-radius: 6px; opacity: 0; transition: opacity .12s, background .1s, color .1s; }
+.seg-edit svg { width: 13px; height: 13px; }
+.seg-line:hover .seg-edit, .seg-line:focus-within .seg-edit, .seg-edit:focus-visible { opacity: 1; }
+@media (hover: none) { .seg-edit { opacity: 1; } }
+.seg-line.editing { background: var(--sunken); cursor: default; padding-right: 10px; }
+.seg-line.editing .seg-edit { display: none; }
+.seg-editor { display: flex; flex-direction: column; gap: 6px; margin-top: 2px; }
+.seg-ta { height: auto; min-height: 36px; padding: 6px 8px; line-height: 1.55; font-size: 13px; resize: none; overflow: hidden; }
+.seg-editor-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+
+/* ---------- merge upload modal ---------- */
+.modal.merge-modal { max-width: 500px; max-height: 88vh; display: flex; flex-direction: column; }
+.merge-body { overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin: 10px -4px 0; padding: 4px; }
+.merge-opt { display: flex; align-items: flex-start; gap: 10px; padding: 11px 12px; border-radius: var(--r); border: 1px solid var(--line-2); background: var(--panel); cursor: pointer; transition: border-color .12s, box-shadow .12s; }
+.merge-opt:hover { border-color: var(--text-3); }
+.merge-opt.on { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.merge-opt input[type=radio] { margin: 3px 0 0; accent-color: var(--accent); flex: none; cursor: pointer; }
+.merge-opt b { display: block; font-size: 13.5px; font-weight: 600; }
+.merge-opt .small { margin-top: 2px; line-height: 1.45; }
+.merge-panel { display: flex; flex-direction: column; gap: 10px; margin-top: 2px; }
+.merge-list { max-height: 200px; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--sunken); }
+.merge-row { display: flex; align-items: center; gap: 8px; padding: 6px 8px 6px 10px; border-top: 1px solid var(--line); font-size: 12.5px; }
+.merge-row:first-child { border-top: 0; }
+.merge-idx { width: 18px; text-align: right; color: var(--text-3); font: 11.5px var(--mono); font-variant-numeric: tabular-nums; flex: none; }
+.merge-mv { width: 24px; height: 24px; border-radius: 5px; }
+.merge-mv svg { width: 13px; height: 13px; }
+
+/* ---------- settings keyterms ---------- */
+.terms-card { padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.terms-list { display: flex; flex-wrap: wrap; gap: 6px; min-height: 26px; align-items: center; }
+.term-chip { cursor: default; padding-right: 4px; gap: 4px; }
+.term-chip:hover { border-color: var(--line); color: var(--text-2); }
+.term-x { width: 18px; height: 18px; border: 0; border-radius: 50%; background: transparent; color: var(--text-3); display: inline-grid; place-items: center; cursor: pointer; font-size: 14px; line-height: 1; padding: 0; }
+.term-x:hover { background: var(--hover); color: var(--text); }
+.terms-row { display: flex; gap: 8px; }

@@ -70,8 +70,8 @@ def submit(audio_url: str, speakers_expected: int | None = None, language_code: 
     full = dict(base)
     if config.SPEECH_MODELS:
         full["speech_models"] = config.SPEECH_MODELS
-    if config.KEYTERMS:
-        full["keyterms_prompt"] = config.KEYTERMS
+    if settings.keyterms():
+        full["keyterms_prompt"] = settings.keyterms()
     full.update(config.AAI_EXTRA_PARAMS)
     full.update(settings.transcript_params())  # bật/tắt trên giao diện: thực thể, cảm xúc, che PII, nhận diện tên
 

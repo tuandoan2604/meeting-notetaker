@@ -64,6 +64,27 @@ def prepare_audio(src: Path, dest: Path) -> Path:
     return dest
 
 
+def concat_audio(parts: list[Path], dest: Path) -> Path:
+    """Join several recordings of one session, in order, into the same format prepare_audio makes."""
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    if dest.exists() and dest.stat().st_size > 0:
+        return dest
+    tmp = dest.with_suffix(".tmp" + dest.suffix)
+    cmd = [FFMPEG, "-y", "-hide_banner", "-loglevel", "error"]
+    for p in parts:
+        cmd += ["-i", str(p)]
+    # concat needs identical sample rate and layout on every input
+    norm = "".join(f"[{i}:a:0]aresample=16000,aformat=sample_fmts=fltp:channel_layouts=mono[a{i}];" for i in range(len(parts)))
+    graph = norm + "".join(f"[a{i}]" for i in range(len(parts))) + f"concat=n={len(parts)}:v=0:a=1[out]"
+    cmd += ["-filter_complex", graph, "-map", "[out]", "-c:a", "libopus", "-b:a", "32k", "-application", "voip", str(tmp)]
+    p = subprocess.run(cmd, capture_output=True, text=True)
+    if p.returncode != 0:
+        tmp.unlink(missing_ok=True)
+        raise RuntimeError(f"ffmpeg lỗi: {p.stderr[-500:]}")
+    tmp.rename(dest)
+    return dest
+
+
 def find_media(folder: Path) -> list[Path]:
     return sorted(p for p in folder.rglob("*") if p.is_file() and p.suffix.lower() in config.MEDIA_EXTS | {".pdf"}
                   and not p.name.startswith("."))

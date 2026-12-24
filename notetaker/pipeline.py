@@ -150,6 +150,14 @@ def add_images(folder: Path, collection: str = "") -> list[dict]:
                     source=str(folder), collection=collection, recorded_at=dt.date.today().isoformat(), meta={})
 
 
+def add_merged(files: list[Path], title: str = "", collection: str = "", speakers_expected: int | None = None) -> list[dict]:
+    """Several audio/video files of one session, in order -> one note with one transcript."""
+    item_id = "f_" + hashlib.sha1("".join(map(media.file_id, files)).encode()).hexdigest()[:16]
+    return _enqueue(item_id, title=title or files[0].stem, source_type="file", source=str(files[0].parent),
+                    collection=collection, recorded_at=dt.date.today().isoformat(),
+                    meta={"parts": [str(f) for f in files], "speakers_expected": speakers_expected})
+
+
 def _enqueue(item_id: str, force: bool = False, **fields) -> list[dict]:
     existing = db.get_item(item_id)
     if existing and not force and existing["status"] in ("done", *ACTIVE):
@@ -341,7 +349,11 @@ def _get_audio_url(item: dict) -> str:
         src = Path(item["source"])
         if not src.exists():
             raise RuntimeError(f"Không tìm thấy tệp: {src}")
-    video = src if extract_imgs else None
+    parts = [Path(p) for p in (item.get("meta") or {}).get("parts") or []]
+    for p in parts:
+        if not p.exists():
+            raise RuntimeError(f"Không tìm thấy tệp: {p}")
+    video = src if extract_imgs and not parts else None  # merged parts: audio only
     if st == "recording":  # cuộc họp có bật quay màn hình (mốc thời gian lệch âm thanh < 1 giây)
         video = Path((item.get("meta") or {}).get("rec_dir") or "") / "screen.mp4"
         video = video if video.exists() else None
@@ -356,7 +368,8 @@ def _get_audio_url(item: dict) -> str:
             log.warning("Tách ảnh lỗi %s: %s", item_id, e)
     db.upsert_item(item_id, status="preparing")
     set_progress(item_id, None, "")
-    audio = media.prepare_audio(src, config.AUDIO_DIR / f"{item_id}.ogg")
+    dest = config.AUDIO_DIR / f"{item_id}.ogg"
+    audio = media.concat_audio(parts, dest) if parts else media.prepare_audio(src, dest)
     dur = media.probe_duration(audio)
     db.upsert_item(item_id, audio_path=str(audio), **({"duration": dur} if dur else {}))
     if st in ("youtube", "gdrive") and not config.KEEP_SOURCE_VIDEO:  # đã có audio + ảnh -> xoá video tải về

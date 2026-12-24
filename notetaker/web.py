@@ -190,9 +190,55 @@ def set_speakers(item_id: str, body: SpeakersIn):
     it = db.get_item(item_id) or {}
     sp = {**(it.get("speakers") or {}), **{k: v.strip() for k, v in body.speakers.items()}}
     sp = {k: v for k, v in sp.items() if v}
-    db.upsert_item(item_id, speakers=sp)
+    new = db.upsert_item(item_id, speakers=sp)
+    for k in body.speakers:
+        new = recap.rename_in_recap(new, k, recap.speaker_name(k, it), recap.speaker_name(k, new))
     recap.finalize(item_id, regenerate_recap=False)
     return {"ok": True}
+
+
+class UtteranceIn(BaseModel):
+    text: str
+
+
+@app.patch("/api/items/{item_id}/utterances/{idx}")
+def edit_utterance(item_id: str, idx: int, body: UtteranceIn):
+    """Fix one transcript line. `change` tells the UI the same wrong phrase appears elsewhere."""
+    simple = recap.load_transcript(item_id)
+    text = " ".join(body.text.split())
+    if not db.get_item(item_id) or not simple or not 0 <= idx < len(simple["utterances"]):
+        raise HTTPException(404)
+    if not text:
+        raise HTTPException(400, "Nội dung không được để trống")
+    u = simple["utterances"][idx]
+    old, u["text"] = u["text"], text
+    recap.save_transcript(item_id, simple)
+    recap.finalize(item_id, regenerate_recap=False)
+    change, diff = None, recap.edit_diff(old, text)
+    if diff:
+        n = recap.count_term(simple, *diff)
+        change = {"find": diff[0], "replace": diff[1], "others": n} if n else None
+    return {"ok": True, "text": text, "change": change}
+
+
+class ReplaceIn(BaseModel):
+    find: str
+    replace: str
+    remember: bool = True
+
+
+@app.post("/api/items/{item_id}/replace")
+def replace_term(item_id: str, body: ReplaceIn):
+    """Replace a misheard word everywhere in this item and remember the right spelling for later transcripts."""
+    find, repl = " ".join(body.find.split()), " ".join(body.replace.split())
+    if not db.get_item(item_id) or not recap.load_transcript(item_id):
+        raise HTTPException(404)
+    if not find or not repl:
+        raise HTTPException(400, "Cần nhập cả từ sai và từ đúng")
+    if recap.self_containing(find, repl):
+        raise HTTPException(400, "Từ đúng chứa sẵn từ sai nên không thay hàng loạt được")
+    n = recap.replace_term(item_id, find, repl)
+    return {"ok": True, "replaced": n, "remembered": body.remember and settings.add_keyterm(repl)}
 
 
 class IdentifyIn(BaseModel):
@@ -301,6 +347,7 @@ class SettingsIn(BaseModel):
     redact_pii: bool | None = None
     pii_policies: list[str] | None = None
     sentiment_analysis: bool | None = None
+    keyterms: list[str] | None = None
 
 
 @app.get("/api/settings")
@@ -607,10 +654,23 @@ def pick_folder():
 
 
 @app.post("/api/upload")
-async def upload(files: list[UploadFile] = File(...), collection: str = Form("")):
+async def upload(files: list[UploadFile] = File(...), collection: str = Form(""), merge: bool = Form(False),
+                 title: str = Form("")):
     updir = config.MEDIA_DIR / "uploads"
     updir.mkdir(parents=True, exist_ok=True)
-    paths = []
+    paths, merged = [], []
+    av = [f for f in files if Path(f.filename or "").suffix.lower() in config.MEDIA_EXTS]
+    if merge and len(av) > 1:  # parts of one session, in the order sent -> one note
+        group = updir / f"gop_{time.time_ns()}"
+        group.mkdir()
+        parts = []
+        for i, f in enumerate(av, 1):
+            name = re.sub(r"[/\\]", "_", f.filename or "file")
+            parts.append(group / f"{i:02d}_{name}")
+            with open(parts[-1], "wb") as out:
+                shutil.copyfileobj(f.file, out)
+        merged = pipeline.add_merged(parts, title=title.strip() or Path(av[0].filename or "").stem, collection=collection.strip())
+        files = [f for f in files if f not in av]
     n_img = sum(Path(f.filename or "").suffix.lower() in config.IMAGE_EXTS for f in files)
     album = updir / f"anh_{time.time_ns()}" if n_img > 1 else None  # thả nhiều ảnh -> gộp thành một ghi chú
     if album:
@@ -623,7 +683,7 @@ async def upload(files: list[UploadFile] = File(...), collection: str = Form("")
             shutil.copyfileobj(f.file, out)
         if not in_album:
             paths.append(str(dest))
-    added = pipeline.add_sources(paths, collection=collection.strip())
+    added = merged + pipeline.add_sources(paths, collection=collection.strip())
     if album:
         added += pipeline.add_images(album, collection.strip())
     return {"added": len(added)}

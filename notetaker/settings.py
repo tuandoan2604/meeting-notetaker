@@ -34,7 +34,34 @@ DEFAULTS: dict = {
     "redact_pii": False,           # che thông tin nhạy cảm trong bản chép lời
     "pii_policies": ["phone_number", "email_address", "credit_card_number", "banking_information"],
     "sentiment_analysis": False,   # phân tích cảm xúc từng câu (AssemblyAI hiện chỉ hỗ trợ tiếng Anh)
+    "keyterms": [],                # correctly spelled names/terms, sent to AssemblyAI as keyterms_prompt
 }
+
+# AssemblyAI: max 6 words per phrase, 1000 words in total (docs, 25/12/2026); 120 x 6 stays under it
+KEYTERM_WORDS, KEYTERMS_MAX = 6, 120
+
+
+def clean_keyterms(terms: list) -> list[str]:
+    out, seen = [], set()
+    for t in terms:
+        t = " ".join(str(t).split())
+        if t and t.casefold() not in seen and len(t.split()) <= KEYTERM_WORDS and len(t) <= 80:
+            seen.add(t.casefold())
+            out.append(t)
+    return out[-KEYTERMS_MAX:]
+
+
+def add_keyterm(term: str) -> bool:
+    cur = load()["keyterms"]
+    new = clean_keyterms([*cur, term])
+    if new == cur:
+        return False
+    save({"keyterms": new})
+    return True
+
+
+def keyterms() -> list[str]:
+    return clean_keyterms([*config.KEYTERMS, *load()["keyterms"]])
 
 
 def load() -> dict:
@@ -53,6 +80,8 @@ def save(changes: dict) -> dict:
             continue
         if k == "pii_policies":
             v = [p for p in v if p in PII_POLICIES]
+        elif k == "keyterms":
+            v = clean_keyterms(v)
         elif k == "ui_lang":
             if v not in UI_LANGS:
                 continue

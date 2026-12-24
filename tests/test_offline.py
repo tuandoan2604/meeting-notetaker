@@ -208,3 +208,62 @@ pipeline.submit = lambda item_id, priority=False: queued.append(item_id)
 r = c.post("/api/upload", files=[("files", (f"{n}.png", n.encode())) for n in ("a", "b")])
 assert r.json()["added"] == 1 and len(queued) == 1 and len(list(Path(db.get_item(queued[0])["source"]).iterdir())) == 2
 print("✓ slide không bị cắt khỏi tóm tắt, nhập PDF/ảnh")
+
+# --- Sửa bản chép lời: sửa một câu, thay mọi chỗ giống vậy, nhớ từ đúng cho lần chép lời sau
+db.upsert_item("f_edit", title="Ra mắt", source_type="file", source="/x", status="done", recap={
+    "title": "Ra mắt khóa Beta", "tldr": "Hai khóa Beta và Gamma.", "summary": "Người nói B gửi tài liệu Beta.",
+    "action_items": [{"owner": "Người nói B", "task": "Gửi tài liệu khóa beta"}],
+    "highlights": [{"time": "00:01", "speaker": "B", "quote": "Beta có lộ trình mới"}]})
+recap.save_transcript("f_edit", {"utterances": [
+    {"s": 0, "e": 1000, "spk": "A", "text": "Sáng nay Beta với nhóm chốt kịp ngày 10 tháng 3."},
+    {"s": 1000, "e": 2000, "spk": "B", "text": "Beta có lộ trình mới, beta, còn Betamax thì không."},
+    {"s": 2000, "e": 3000, "spk": "A", "text": "Sản phẩm Gamma"}]})
+assert recap.edit_diff("a b c", "a x y c") == ("b", "x y") and recap.edit_diff("nói Beta, rồi", "nói DELTA, rồi") == ("Beta", "DELTA")
+assert recap.edit_diff("a b", "a b") is None and recap.edit_diff("có DELTA", "có DELTA 2") is None
+assert recap.edit_diff("a b c d e f g", "a 1 2 3 4 5 6 7 g") is None  # viết lại cả câu thì không phải sửa một từ
+r = c.patch("/api/items/f_edit/utterances/0", json={"text": " Sáng nay DELTA với nhóm  chốt kịp ngày 10 tháng 3. "}).json()
+assert r["text"].startswith("Sáng nay DELTA với nhóm chốt") and r["change"] == {"find": "Beta", "replace": "DELTA", "others": 2}, r
+assert c.patch("/api/items/f_edit/utterances/2", json={"text": "Sản phẩm Gamma mới"}).json()["change"] is None
+assert c.patch("/api/items/f_edit/utterances/9", json={"text": "x"}).status_code == 404
+assert c.patch("/api/items/f_edit/utterances/2", json={"text": "  "}).status_code == 400
+r = c.post("/api/items/f_edit/replace", json={"find": "beta", "replace": "DELTA"}).json()
+assert r["replaced"] == 2 and r["remembered"], r
+d = c.get("/api/items/f_edit").json()
+assert d["utterances"][1]["text"] == "DELTA có lộ trình mới, DELTA, còn Betamax thì không.", d["utterances"]
+rc = d["recap"]
+assert rc["title"] == "Ra mắt khóa DELTA" and rc["action_items"][0]["task"] == "Gửi tài liệu khóa DELTA" and rc["highlights"][0]["speaker"] == "B", rc
+assert "Beta " not in d["markdown"] and "DELTA có lộ trình" in d["markdown"] and kb.search("DELTA")[0]["item_id"] == "f_edit"
+assert settings.load()["keyterms"] == ["DELTA"] and "DELTA" in settings.keyterms()
+assert c.post("/api/items/f_edit/replace", json={"find": "DELTA", "replace": "DELTA 2"}).status_code == 400
+assert not c.post("/api/items/f_edit/replace", json={"find": "delta", "replace": "DELTA"}).json()["remembered"]  # đã nhớ rồi
+terms = c.post("/api/settings", json={"keyterms": ["Gamma", " gamma ", "", "một hai ba bốn năm sáu bảy"]}).json()["settings"]["keyterms"]
+assert terms == ["Gamma"], terms
+print("✓ sửa câu, thay tất cả, nhớ từ đúng")
+
+# --- Đổi tên người nói: tóm tắt đang ghi "Người nói B" đổi theo
+c.post("/api/items/f_edit/speakers", json={"speakers": {"B": "Chị Lan"}})
+rc = c.get("/api/items/f_edit").json()["recap"]
+assert rc["action_items"][0]["owner"] == "Chị Lan" and rc["summary"] == "Chị Lan gửi tài liệu DELTA.", rc
+c.post("/api/items/f_edit/speakers", json={"speakers": {"B": "Lan"}})
+rc = c.get("/api/items/f_edit").json()["recap"]
+assert rc["action_items"][0]["owner"] == "Lan" and rc["summary"].startswith("Chị Lan"), rc
+print("✓ đổi tên người nói cập nhật tóm tắt")
+
+# --- Ghi âm dài bị tách nhiều tệp: gộp thành một buổi, một bản chép lời
+p1, p2 = tmp / "phan1.wav", tmp / "phan2.m4a"
+subprocess.run([media.FFMPEG, "-y", "-loglevel", "error", "-f", "lavfi", "-i", "sine=f=300:d=2:r=8000", str(p1)], check=True)
+subprocess.run([media.FFMPEG, "-y", "-loglevel", "error", "-f", "lavfi", "-i", "sine=f=600:d=3:r=44100", "-ac", "2", "-c:a", "aac",
+                str(p2)], check=True)
+queued.clear()
+r = c.post("/api/upload", data={"merge": "true", "title": "Buổi dài"},
+           files=[("files", (p.name, p.read_bytes())) for p in (p2, p1)] + [("files", ("ghi-chu.pdf", b"%PDF-khac"))])
+assert r.json()["added"] == 2 and len(queued) == 2, r.json()
+merged = next(i for i in map(db.get_item, queued) if (i.get("meta") or {}).get("parts"))
+assert merged["title"] == "Buổi dài" and [Path(p).name for p in merged["meta"]["parts"]] == ["01_phan2.m4a", "02_phan1.wav"], merged
+aai.upload = lambda path: f"mock://{path.name}"
+assert pipeline._get_audio_url(merged) == f"mock://{merged['id']}.ogg"
+assert 4.8 < db.get_item(merged["id"])["duration"] < 5.3, db.get_item(merged["id"])["duration"]
+queued.clear()
+r = c.post("/api/upload", files=[("files", (p.name, p.read_bytes())) for p in (p1, p2)])
+assert r.json()["added"] == 2 and all(not (db.get_item(i).get("meta") or {}).get("parts") for i in queued)
+print("✓ gộp nhiều tệp ghi âm thành một buổi")
