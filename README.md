@@ -4,7 +4,7 @@
 
 Trợ lý ghi chú cuộc họp chạy trên máy Mac, dùng **AssemblyAI** để chép lời và tóm tắt.
 
-Dự án mã nguồn mở · [Tải bản ứng dụng (DMG)](https://notetaker.trustsoft.stream/Meeting-Notetaker-0.3.1.dmg) · [Mã nguồn](https://github.com/tuandoan2604/meeting-notetaker) · [Giấy phép MIT](LICENSE) · [Nhật ký thay đổi](CHANGELOG.md)
+Dự án mã nguồn mở · [Tải bản ứng dụng (DMG)](https://notetaker.trustsoft.stream/Meeting-Notetaker-0.3.2.dmg) · [Mã nguồn](https://github.com/tuandoan2604/meeting-notetaker) · [Giấy phép MIT](LICENSE) · [Nhật ký thay đổi](CHANGELOG.md)
 
 - **Ghi cuộc họp** Google Meet, Microsoft Teams, Zoom hoặc họp trực tiếp ngay trên máy, không cần mời bot vào phòng.
 - **Chép lời hàng loạt** video, tệp âm thanh, thư mục trên máy, Google Drive (công khai hoặc riêng tư) và YouTube (video, danh sách phát, kênh, buổi phát trực tiếp).
