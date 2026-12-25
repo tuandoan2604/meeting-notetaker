@@ -58,7 +58,9 @@ def upload(path: Path) -> str:
 
 
 def submit(audio_url: str, speakers_expected: int | None = None, language_code: str | None = None) -> str:
-    base: dict = {"audio_url": audio_url, "speaker_labels": True, "punctuate": True, "format_text": True}
+    # assemblyai-stt-3-7 keeps filler words unless told not to; older models dropped them by default.
+    base: dict = {"audio_url": audio_url, "speaker_labels": True, "punctuate": True, "format_text": True,
+                  "disfluencies": False}
     if language_code:
         base["language_code"] = language_code
     else:

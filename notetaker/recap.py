@@ -93,6 +93,7 @@ def simplify(t: dict) -> dict:
     out = {
         "transcript_id": t.get("id"),
         "language_code": t.get("language_code"),
+        "speech_model": t.get("speech_model_used"),
         "audio_duration": t.get("audio_duration"),
         "confidence": t.get("confidence"),
         "utterances": utts,

@@ -2,6 +2,15 @@
 
 Các thay đổi đáng chú ý của Meeting Notetaker. Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [Chưa phát hành]
+
+### Thay đổi
+
+- Đổi mô hình chép lời sang `assemblyai-stt-3-7` → `universal-2`: bản ghi tiếng Việt nay dùng `assemblyai-stt-3-7` thay cho `universal-2`, ngôn ngữ chưa được hỗ trợ vẫn tự chuyển sang `universal-2`, và mỗi bản chép lời lưu lại tên mô hình đã dùng.
+- Danh sách "Từ vựng riêng" trong Cài đặt nay có tác dụng với bản ghi tiếng Việt (trước đây không áp dụng khi dùng `universal-2`); ứng dụng vẫn lọc bỏ từ đệm (ờ, à, ừm) như trước.
+- Tự động chuyển sang `assemblyai-stt-3-7` nếu tệp cài đặt vẫn ghi `universal-3-pro` hoặc `universal-3-5-pro` (AssemblyAI ngừng cung cấp hai mô hình này lần lượt vào 01/02/2027 và 01/03/2027).
+- Giá niêm yết của AssemblyAI: `assemblyai-stt-3-7` là 0,21 USD/giờ âm thanh, so với 0,15 USD/giờ của `universal-2`.
+
 ## [0.3.0] - 2026-12-25
 
 ### Thêm

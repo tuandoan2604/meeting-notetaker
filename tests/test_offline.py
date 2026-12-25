@@ -156,6 +156,19 @@ assert simple["utterances"][0]["spk"] == "A" and simple["aai_speakers"] == {"A":
 assert simple["entities"] == [{"type": "location", "text": "Hà Nội", "s": 500}] and simple["pii_redacted"]
 print("✓ cài đặt AssemblyAI, thực thể, tên AssemblyAI đoán chỉ là gợi ý")
 
+# --- Mô hình chép lời: tên đã bị ngừng tự chuyển sang mô hình mới, luôn bỏ từ đệm
+assert config.speech_models("universal-3-pro,universal-2") == ["assemblyai-stt-3-7", "universal-2"]
+assert config.speech_models("universal-3-5-pro, assemblyai-stt-3-7") == ["assemblyai-stt-3-7"]
+assert config.speech_models("universal-2") == ["universal-2"] and config.SPEECH_MODELS[0] == "assemblyai-stt-3-7"
+sent = []
+real_request = aai._request
+aai._request = lambda method, url, **kw: sent.append(kw["json"]) or type("R", (), {"status_code": 200, "json": lambda self: {"id": "t9"}})()
+assert aai.submit("mock://a") == "t9" and sent[0]["disfluencies"] is False, sent
+assert sent[0]["speech_models"] == ["assemblyai-stt-3-7", "universal-2"] and sent[0]["language_detection"] is True, sent
+aai._request = real_request
+assert recap.simplify({"id": "t9", "speech_model_used": "assemblyai-stt-3-7", "text": "a", "utterances": []})["speech_model"] == "assemblyai-stt-3-7"
+print("✓ mô hình chép lời mới, bỏ từ đệm, ghi lại mô hình đã dùng")
+
 # --- Nhập khóa API AssemblyAI trên giao diện: lưu vào tệp cấu hình, dùng ngay không cần khởi động lại
 import requests as _rq  # noqa: E402
 

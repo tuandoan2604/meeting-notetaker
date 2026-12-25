@@ -75,7 +75,16 @@ AAI_BASE = os.environ.get("AAI_BASE", "https://api.assemblyai.com").rstrip("/")
 LLM_BASE = os.environ.get("LLM_BASE", "https://llm-gateway.assemblyai.com/v1").rstrip("/")
 
 # Danh sách model STT theo thứ tự ưu tiên (AssemblyAI tự fallback).
-SPEECH_MODELS = [m.strip() for m in os.environ.get("SPEECH_MODELS", "universal-3-pro,universal-2").split(",") if m.strip()]
+# universal-3-pro / universal-3-5-pro retire 01/02 and 01/03/2027 and never covered Vietnamese;
+# AssemblyAI will route them to assemblyai-stt-3-7 then, so configs that still name them move now.
+_RETIRED_STT = {"universal-3-pro": "assemblyai-stt-3-7", "universal-3-5-pro": "assemblyai-stt-3-7"}
+
+
+def speech_models(raw: str) -> list[str]:
+    return list(dict.fromkeys(_RETIRED_STT.get(m.strip(), m.strip()) for m in raw.split(",") if m.strip()))
+
+
+SPEECH_MODELS = speech_models(os.environ.get("SPEECH_MODELS", "assemblyai-stt-3-7,universal-2"))
 # Tham số bổ sung gửi kèm yêu cầu transcript (JSON). Nếu API từ chối sẽ tự bỏ.
 try:
     AAI_EXTRA_PARAMS = json.loads(os.environ.get("AAI_EXTRA_PARAMS", '{"language_detection_options": {"code_switching": true}}'))
