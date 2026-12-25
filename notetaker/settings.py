@@ -36,6 +36,7 @@ DEFAULTS: dict = {
     "sentiment_analysis": False,   # phân tích cảm xúc từng câu (AssemblyAI hiện chỉ hỗ trợ tiếng Anh)
     "keyterms": [],                # correctly spelled names/terms, sent to AssemblyAI as keyterms_prompt
     "check_updates": True,         # look for a newer release on startup
+    "skipped_update": "",          # release the user chose to skip; newer ones are announced again
 }
 
 # AssemblyAI: max 6 words per phrase, 1000 words in total (docs, 25/12/2026); 120 x 6 stays under it
@@ -89,6 +90,8 @@ def save(changes: dict) -> dict:
         elif k == "note_lang":
             if v not in NOTE_LANGS:
                 continue
+        elif k == "skipped_update":
+            v = str(v or "").strip()[:32]
         elif isinstance(DEFAULTS[k], bool):
             v = bool(v)
         cur[k] = v

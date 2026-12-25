@@ -37,7 +37,7 @@ Dữ liệu (ghi chú, âm thanh, cơ sở dữ liệu, `config.env`) nằm tron
 
 ## Cập nhật ứng dụng
 
-Khi có phiên bản mới, ứng dụng hiện thông báo ở thanh bên ("Đã có bản x.y.z") kèm nút **Tải về**. Có thể kiểm tra thủ công trong **Cài đặt › Giới thiệu › Kiểm tra bản mới**, hoặc từ trình đơn ứng dụng (**Kiểm tra bản cập nhật…**).
+Khi có phiên bản mới, ứng dụng tự mở hộp thoại thông báo một lần mỗi phiên làm việc với danh sách thay đổi và ba lựa chọn **Tải về**, **Nhắc tôi sau** và **Bỏ qua bản này**. Nếu ứng dụng đang chạy nền hoặc đã đóng cửa sổ, macOS hiện một thông báo hệ thống (nhấn vào để mở hộp thoại), đồng thời trình đơn biểu tượng trên thanh menu thêm mục **Đã có bản x.y.z…** (**Version x.y.z Available…**). Số phiên bản hiện tại luôn hiển thị ở cuối thanh bên kèm chấm báo khi có bản mới. Bạn cũng có thể kiểm tra thủ công trong **Cài đặt › Giới thiệu › Kiểm tra bản mới**, hoặc từ trình đơn ứng dụng (**Kiểm tra bản cập nhật…**).
 
 Để cập nhật: tải tệp `.dmg` mới, mở tệp, kéo **Meeting Notetaker** vào thư mục **Applications** và chọn **Replace**. Ứng dụng không tự cài đặt. Ghi chú, bản chép lời và cài đặt đều được giữ nguyên vì dữ liệu nằm tại `~/Library/Application Support/Meeting Notetaker`, bên ngoài bản ứng dụng.
 

@@ -1,0 +1,78 @@
+name: Bug report
+description: Report something that isn’t working as expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: >-
+        Share enough detail so we can reproduce the issue. Before posting, remove any API keys,
+        private transcripts, or personal information from your report and logs.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Briefly describe the bug and any error message you saw.
+      placeholder: Processing stops at “Transcribing” with a timeout error on a 45-minute MP4 file.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: List the steps needed to trigger the problem.
+      placeholder: |
+        1. Open Import video & audio.
+        2. Drop a local MP4 file.
+        3. Click Process and wait for transcription.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+      description: Describe what should have happened instead.
+      placeholder: The file finishes transcribing and creates a Markdown note with a summary.
+  - type: input
+    id: version
+    attributes:
+      label: App version
+      description: Found in Settings › About (or note if running from source).
+      placeholder: 0.3.2
+    validations:
+      required: true
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+      description: Include your macOS version and chip type from Apple menu › About This Mac.
+      placeholder: macOS 15.3 (Apple Silicon)
+    validations:
+      required: true
+  - type: dropdown
+    id: source
+    attributes:
+      label: Recording source
+      description: Select where the affected recording or file came from.
+      options:
+        - Recorded in the app
+        - Audio or video file
+        - YouTube link
+        - Google Drive link
+        - Images or PDF
+        - Not related to a recording
+  - type: textarea
+    id: log
+    attributes:
+      label: Log excerpt
+      description: Optional excerpt from the menu bar icon › Open Log showing the error.
+      placeholder: "ERROR pipeline: Failed to prepare audio (exit code 1)"
+      render: text
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before submitting
+      options:
+        - label: I searched existing issues and didn’t find a duplicate.
+          required: true
+        - label: I removed API keys and private meeting content from this report.
+          required: true

@@ -2,6 +2,20 @@
 
 Các thay đổi đáng chú ý của Meeting Notetaker. Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [0.3.2] - 2026-12-25
+
+### Thêm
+
+- Hộp thoại thông báo bản mới tự mở một lần mỗi phiên làm việc, hiển thị số phiên bản, ngày phát hành, danh sách "Có gì mới", liên kết ghi chú phát hành đầy đủ trên GitHub và ba lựa chọn: "Tải về", "Nhắc tôi sau" và "Bỏ qua bản này" (chỉ ẩn phiên bản đó, bản mới hơn vẫn được thông báo).
+- Thông báo hệ thống macOS hiện một lần cho mỗi bản phát hành khi ứng dụng chạy nền hoặc đã đóng cửa sổ (macOS hỏi quyền thông báo ở lần đầu có bản mới; nhấn vào thông báo để mở hộp thoại), kèm mục "Đã có bản x.y.z…" ("Version x.y.z Available…") trong trình đơn biểu tượng trên thanh menu.
+- Hiển thị cố định số phiên bản hiện tại ở cuối thanh bên (ví dụ `v0.3.2`, kèm chấm báo khi có bản mới) và dạng huy hiệu trong mục Cài đặt › Giới thiệu.
+- Biểu mẫu báo lỗi và đề xuất tính năng trên kho GitHub; liên kết "Report a bug" trong ứng dụng mở thẳng biểu mẫu báo lỗi.
+
+### Thay đổi
+
+- Ứng dụng tự kiểm tra bản mới mỗi giờ khi đang mở (máy chủ vẫn chỉ tải tệp phiên bản tĩnh nhỏ tối đa 6 giờ một lần, không gửi thông tin nào về bạn hay ghi chú và có thể tắt trong Cài đặt › Giới thiệu); kiểm tra thủ công trong Cài đặt › Giới thiệu luôn hiện kết quả, và ứng dụng vẫn không tự cài đặt: chọn "Tải về" mở tệp `.dmg` trên trình duyệt để bạn kéo vào Applications và chọn Replace (ghi chú và cài đặt được giữ nguyên).
+- Mục Cài đặt › Giới thiệu đổi sang lưới liên kết tiếng Anh có biểu tượng gồm: GitHub repository, Report a bug, Request a feature, Release notes, MIT License và Third-party notices.
+
 ## [0.3.1] - 2026-12-25
 
 ### Thay đổi
@@ -41,6 +55,7 @@ Các thay đổi đáng chú ý của Meeting Notetaker. Định dạng theo [Ke
 - Tóm tắt dùng slide của cả buổi; trước đây buổi nhiều slide chỉ lấy phần đầu.
 - Vẫn bắt được slide khi giảng viên đi lại phía trước.
 
+[0.3.2]: https://github.com/tuandoan2604/meeting-notetaker/releases/tag/v0.3.2
 [0.3.1]: https://github.com/tuandoan2604/meeting-notetaker/releases/tag/v0.3.1
 [0.3.0]: https://github.com/tuandoan2604/meeting-notetaker/releases/tag/v0.3.0
 [0.2.0]: https://github.com/tuandoan2604/meeting-notetaker/releases/tag/v0.2.0

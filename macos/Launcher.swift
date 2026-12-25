@@ -4,12 +4,13 @@
 // Biên dịch: swiftc -O -o "Meeting Notetaker" Launcher.swift (xem scripts/build_app.sh)
 import AppKit
 import Darwin
+import UserNotifications
 import WebKit
 
 let appName = "Meeting Notetaker"
 
 final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKUIDelegate,
-    WKScriptMessageHandlerWithReply, WKDownloadDelegate, NSWindowDelegate, NSMenuDelegate
+    WKScriptMessageHandlerWithReply, WKDownloadDelegate, NSWindowDelegate, NSMenuDelegate, UNUserNotificationCenterDelegate
 {
     var window: NSWindow!
     var webView: WKWebView!
@@ -21,7 +22,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     var statusDataItem: NSMenuItem!
     var statusLogItem: NSMenuItem!
     var statusQuitItem: NSMenuItem!
+    var statusUpdateItem: NSMenuItem!
     var statusTimer: Timer?
+    var updateTimer: Timer?
+    var updateVersion = ""
     var isRecording = false
     var recordingTitle = ""
     var recordingElapsed = 0
@@ -153,6 +157,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
                     self.ready = true
                     self.updateStatusItemUI()
                     self.startStatusPolling()
+                    self.startUpdatePolling()
                     self.webView.load(URLRequest(url: URL(string: "http://127.0.0.1:\(self.port)/")!))
                 } else if Date() > deadline {
                     self.fail("Máy chủ của ứng dụng không phản hồi sau 90 giây.")
@@ -221,6 +226,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         quitting = true
         statusTimer?.invalidate()
         statusTimer = nil
+        updateTimer?.invalidate()
+        updateTimer = nil
         updateSleepAssertion(keepAwake: false)
         stopServer()
     }
@@ -316,6 +323,79 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         webView.evaluateJavaScript("window.checkUpdateNow && window.checkUpdateNow()", completionHandler: nil)
     }
 
+    @objc func showUpdate() {
+        guard ready else { return }
+        showMainWindow()
+        webView.evaluateJavaScript("window.showUpdateDialog && window.showUpdateDialog()", completionHandler: nil)
+    }
+
+    func startUpdatePolling() {
+        UNUserNotificationCenter.current().delegate = self
+        updateTimer?.invalidate()
+        // The server caches the manifest for 6 h, so this hourly poll reaches the network at most every 6 h.
+        updateTimer = Timer.scheduledTimer(withTimeInterval: 3600, repeats: true) { [weak self] _ in self?.pollUpdateOnce() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4) { [weak self] in self?.pollUpdateOnce() }
+    }
+
+    func pollUpdateOnce() {
+        guard ready, !quitting, port > 0 else { return }
+        let url = URL(string: "http://127.0.0.1:\(port)/api/update")!
+        let req = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
+        URLSession.shared.dataTask(with: req) { [weak self] data, _, _ in
+            guard let data, let js = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return }
+            let announce = (js["available"] as? Bool ?? false) && !(js["skipped"] as? Bool ?? false)
+            let latest = announce ? (js["latest"] as? String ?? "") : ""
+            let notes = js["notes"]
+            DispatchQueue.main.async {
+                guard let self else { return }
+                if latest != self.updateVersion {
+                    self.updateVersion = latest
+                    self.updateStatusItemUI()
+                }
+                guard !latest.isEmpty else { return }
+                var text = notes as? String ?? ""
+                if let byLang = notes as? [String: Any] {
+                    text = (byLang[self.uiLang] ?? byLang["vi"] ?? byLang["en"]) as? String ?? ""
+                }
+                self.notifyUpdate(version: latest, notes: text)
+            }
+        }.resume()
+    }
+
+    /// One system notification per release; the permission prompt appears only when there is something to announce.
+    func notifyUpdate(version: String, notes: String) {
+        let key = "notifiedUpdateVersion"
+        guard UserDefaults.standard.string(forKey: key) != version else { return }
+        let content = UNMutableNotificationContent()
+        content.title = L("Đã có \(appName) \(version)", "\(appName) \(version) is available")
+        let firstLine = notes.split(whereSeparator: \.isNewline).first.map(String.init) ?? ""
+        content.body = firstLine.isEmpty ? L("Bấm để xem chi tiết và tải về.", "Click to view details and download.") : firstLine
+        content.sound = .default
+        let center = UNUserNotificationCenter.current()
+        center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
+            guard granted else { return }
+            center.add(UNNotificationRequest(identifier: "update-\(version)", content: content, trigger: nil)) { err in
+                if err == nil { UserDefaults.standard.set(version, forKey: key) }
+            }
+        }
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+                                withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void)
+    {
+        // Only called while the app is in front, where the in-app dialog already announces the release.
+        DispatchQueue.main.async { completionHandler(self.window.isVisible ? [] : [.banner, .sound]) }
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                withCompletionHandler completionHandler: @escaping () -> Void)
+    {
+        DispatchQueue.main.async {
+            self.showUpdate()
+            completionHandler()
+        }
+    }
+
     @objc func reload() {
         if ready { webView.reload() }
     }
@@ -342,6 +422,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         statusHeaderItem = NSMenuItem(title: "Đang khởi động…", action: nil, keyEquivalent: "")
         statusHeaderItem.isEnabled = false
         menu.addItem(statusHeaderItem)
+        statusUpdateItem = NSMenuItem(title: "", action: #selector(showUpdate), keyEquivalent: "")
+        statusUpdateItem.target = self
+        statusUpdateItem.isHidden = true
+        menu.addItem(statusUpdateItem)
         menu.addItem(.separator())
 
         let openWin = NSMenuItem(title: L("Mở cửa sổ \(appName)", "Open \(appName)"), action: #selector(showMainWindow), keyEquivalent: "")
@@ -457,6 +541,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         statusDataItem?.title = L("Mở thư mục dữ liệu", "Open Data Folder")
         statusLogItem?.title = L("Mở nhật ký", "Open Log")
         statusQuitItem?.title = L("Thoát \(appName)", "Quit \(appName)")
+        statusUpdateItem?.title = L("Đã có bản \(updateVersion)…", "Version \(updateVersion) Available…")
+        statusUpdateItem?.isHidden = updateVersion.isEmpty
         if isRecording {
             btn.image = loadMenuBarIcon(recording: true)
             let t = formatElapsed(recordingElapsed)
@@ -621,6 +707,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             p.message = "Chọn thư mục chứa video hoặc âm thanh"
             p.prompt = "Chọn"
             p.beginSheetModal(for: window) { r in replyHandler(r == .OK ? (p.url?.path ?? "") : "", nil) }
+        case "refreshUpdate":
+            pollUpdateOnce()
+            replyHandler(true, nil)
         default:
             replyHandler(nil, "Không hỗ trợ: \(action)")
         }

@@ -349,6 +349,7 @@ class SettingsIn(BaseModel):
     sentiment_analysis: bool | None = None
     keyterms: list[str] | None = None
     check_updates: bool | None = None
+    skipped_update: str | None = None
 
 
 @app.get("/api/about")
@@ -356,6 +357,9 @@ def about():
     return {"version": config.VERSION, "copyright": config.COPYRIGHT, "license": config.LICENSE_NAME,
             "repo": config.REPO_URL, "license_url": f"{config.REPO_URL}/blob/master/LICENSE",
             "issues_url": f"{config.REPO_URL}/issues", "notices_url": f"{config.REPO_URL}/blob/master/THIRD_PARTY_NOTICES.md",
+            "bug_url": f"{config.REPO_URL}/issues/new?template=bug_report.yml",
+            "feature_url": f"{config.REPO_URL}/issues/new?template=feature_request.yml",
+            "releases_url": f"{config.REPO_URL}/releases", "changelog_url": f"{config.REPO_URL}/blob/master/CHANGELOG.md",
             "check_updates": settings.load()["check_updates"], "can_check": bool(config.UPDATE_URL)}
 
 
@@ -365,8 +369,11 @@ def update(force: bool = False):
     from . import updates
     if not force and not settings.load()["check_updates"]:
         return {"current": config.VERSION, "latest": None, "available": False, "url": None, "notes": None,
-                "published_at": None, "checked": False, "error": None}
-    return updates.check(force=force)
+                "published_at": None, "checked": False, "error": None, "skipped": False}
+    out = updates.check(force=force)
+    out["skipped"] = bool(out["latest"]) and out["latest"] == settings.load()["skipped_update"]
+    out["release_url"] = f"{config.REPO_URL}/releases/tag/v{out['latest']}" if out["latest"] else None
+    return out
 
 
 @app.get("/api/settings")
