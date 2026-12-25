@@ -220,7 +220,8 @@ Tệp âm thanh được gửi lên AssemblyAI để chép lời; văn bản và
 ## Phát triển
 
 ```bash
-uvx ruff check notetaker tests             # kiểm tra mã nguồn
+uv pip install -p .venv/bin/python -r requirements-dev.txt   # thư viện chỉ dùng cho kiểm thử
+uvx ruff check notetaker tests scripts     # kiểm tra mã nguồn
 .venv/bin/python tests/test_offline.py     # kiểm thử không cần mạng
 .venv/bin/python tests/test_scan.py        # kiểm thử quét nguồn
 ```
