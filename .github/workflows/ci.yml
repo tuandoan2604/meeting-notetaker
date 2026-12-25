@@ -27,13 +27,13 @@ jobs:
           node --check notetaker/static/i18n.js
 
   test:
-    name: Tests (macOS)
-    runs-on: macos-15
+    name: Tests
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2
       - name: Install ffmpeg
-        run: brew install ffmpeg
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg
       - name: Install Python dependencies
         run: |
           uv venv -p 3.13 .venv
@@ -42,6 +42,13 @@ jobs:
         run: .venv/bin/python tests/test_offline.py
       - name: Source scan tests
         run: .venv/bin/python tests/test_scan.py
+
+  # Not a required check: hosted macOS runners left this job queued 8 and 11 minutes (measured 25/12).
+  swift:
+    name: Swift type-check (macOS)
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v7
       - name: Swift type-check
         run: |
           for f in macos/Launcher.swift recorder/mtrec.swift recorder/ocr.swift; do

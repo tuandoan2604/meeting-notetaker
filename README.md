@@ -226,7 +226,7 @@ uvx ruff check notetaker tests scripts     # kiểm tra mã nguồn
 .venv/bin/python tests/test_scan.py        # kiểm thử quét nguồn
 ```
 
-Mọi thay đổi vào nhánh chính (`master`) đều đi qua pull request. Các bước kiểm tra tự động (lint, kiểm thử, kiểm tra Swift và JavaScript) phải đạt trước khi chủ kho lưu trữ xem xét và gộp. Bạn có thể chạy trước các bước kiểm tra này trên máy bằng các lệnh đã liệt kê trong mục này.
+Mọi thay đổi vào nhánh chính (`master`) đều đi qua pull request. Các bước kiểm tra tự động (lint, kiểm tra JavaScript và kiểm thử) phải đạt trước khi chủ kho lưu trữ xem xét và gộp; bước kiểm tra Swift chạy trên macOS và không chặn việc gộp. Bạn có thể chạy trước các bước kiểm tra này trên máy bằng các lệnh đã liệt kê trong mục này.
 
 ## Đóng gói
 
