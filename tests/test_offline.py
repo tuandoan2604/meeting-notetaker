@@ -80,7 +80,7 @@ from fastapi.testclient import TestClient  # noqa: E402
 
 from notetaker.web import app  # noqa: E402
 
-c = TestClient(app)
+c = TestClient(app, base_url="http://127.0.0.1:8765")
 assert c.get("/").status_code == 200
 assert c.get("/api/items").json()[0]["id"] == "yt_abc"
 d = c.get("/api/items/yt_abc").json()
@@ -332,3 +332,37 @@ assert ab["bug_url"].endswith("/issues/new?template=bug_report.yml") and ab["rel
 assert ab["version"] == "0.3.0" and ab["license"] == "MIT" and "Tuannodev" in ab["copyright"] and not ab["check_updates"], ab
 assert ab["repo"].startswith("https://github.com/") and (config.ROOT / "LICENSE").read_text().startswith("MIT License")
 print("✓ báo bản mới, tắt được, giới thiệu và giấy phép")
+
+# --- Máy chủ cục bộ chỉ nhận yêu cầu từ chính giao diện của nó
+from notetaker import guard, web  # noqa: E402
+
+assert c.get("/api/status").status_code == 200
+assert c.get("/api/status", headers={"Host": "localhost:8765"}).status_code == 200
+assert c.get("/api/status", headers={"Host": "attacker.example:8765"}).status_code == 403            # DNS rebinding
+assert c.get("/api/status", headers={"Host": "127.0.0.1.attacker.example"}).status_code == 403
+assert c.post("/api/retry-errors", headers={"Origin": "https://attacker.example"}).status_code == 403  # CSRF
+assert c.post("/api/retry-errors", headers={"Origin": "null"}).status_code == 403
+assert c.post("/api/retry-errors", headers={"Origin": "http://127.0.0.1:9999"}).status_code == 403      # cổng khác = nguồn khác
+assert c.post("/api/retry-errors", headers={"Origin": "http://127.0.0.1:8765"}).status_code == 200
+assert c.get("/api/items", headers={"Sec-Fetch-Site": "cross-site"}).status_code == 403
+assert c.get("/api/items", headers={"Sec-Fetch-Site": "same-site"}).status_code == 403
+assert c.get("/", headers={"Sec-Fetch-Site": "cross-site"}).status_code == 200                          # mở trang từ liên kết ngoài vẫn được
+r = c.post("/api/upload", files={"files": ("x.txt", b"abc", "text/plain")}, headers={"Origin": "https://attacker.example"})
+assert r.status_code == 403
+assert guard.refusal("/api/items/../frames/x.jpg", {"host": "127.0.0.1:8765"}) == (404, "Not Found")
+assert guard.refusal("/api/items/a.b/frames/x.jpg", {"host": "127.0.0.1:8765"}) == (404, "Not Found")
+assert guard.refusal("/static/../config.env", {"host": "127.0.0.1:8765"}) == (404, "Not Found")
+assert guard.refusal("/api/items/yt_AbC-dEf_123/frames/x.jpg", {"host": "[::1]:8765"}) is None
+(config.DATA_DIR / "frames").mkdir(exist_ok=True)
+(config.DATA_DIR / "bi-mat.txt").write_text("x")
+kept = sorted(p.name for p in config.DATA_DIR.iterdir())
+assert c.get("/api/items/%2e%2e/frames/bi-mat.txt").status_code == 404                                 # không đọc được tệp ngoài thư mục ảnh
+assert c.delete("/api/items/%2e%2e").status_code == 404
+web._delete_item("..")                                                                                 # gọi thẳng cũng không xóa gì
+assert sorted(p.name for p in config.DATA_DIR.iterdir()) == kept
+(config.DATA_DIR / "bi-mat.txt").unlink()
+assert web._upload_name("../../x.mp3") == ".._.._x.mp3" and web._upload_name("..") == "file" and web._upload_name(None) == "file"
+h = c.get("/api/status").headers
+assert h["x-content-type-options"] == "nosniff" and h["x-frame-options"] == "DENY" and h["cross-origin-resource-policy"] == "same-origin"
+assert c.get("/docs").status_code == 404 and c.get("/openapi.json").status_code == 404
+print("✓ máy chủ cục bộ từ chối nguồn lạ, đường dẫn '..' và tên tệp xấu")

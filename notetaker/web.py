@@ -13,11 +13,12 @@ from fastapi.responses import FileResponse, HTMLResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
-from . import config, db, frames, kb, pipeline, recap, settings
+from . import config, db, frames, guard, kb, pipeline, recap, settings
 from .recorder import RECORDER
 
 log = logging.getLogger(__name__)
-app = FastAPI(title="AI Notetaker")
+app = FastAPI(title="AI Notetaker", docs_url=None, redoc_url=None, openapi_url=None)
+app.add_middleware(guard.LocalOnly)
 STATIC = Path(__file__).parent / "static"
 app.mount("/static", StaticFiles(directory=STATIC), name="static")
 
@@ -298,7 +299,9 @@ def prioritize(item_id: str):
 
 def _delete_item(item_id: str) -> None:
     it = db.get_item(item_id)
-    if it and it.get("note_path"):
+    if not it:  # never build paths from an id the database does not know
+        return
+    if it.get("note_path"):
         p = Path(it["note_path"])
         p.unlink(missing_ok=True)
         shutil.rmtree(p.parent / "assets" / p.stem, ignore_errors=True)
@@ -679,6 +682,11 @@ def pick_folder():
     return {"path": p.stdout.strip()}
 
 
+def _upload_name(filename: str | None) -> str:
+    name = re.sub(r"[/\\\x00]", "_", filename or "").strip()
+    return "file" if name in ("", ".", "..") else name
+
+
 @app.post("/api/upload")
 async def upload(files: list[UploadFile] = File(...), collection: str = Form(""), merge: bool = Form(False),
                  title: str = Form("")):
@@ -691,8 +699,7 @@ async def upload(files: list[UploadFile] = File(...), collection: str = Form("")
         group.mkdir()
         parts = []
         for i, f in enumerate(av, 1):
-            name = re.sub(r"[/\\]", "_", f.filename or "file")
-            parts.append(group / f"{i:02d}_{name}")
+            parts.append(group / f"{i:02d}_{_upload_name(f.filename)}")
             with open(parts[-1], "wb") as out:
                 shutil.copyfileobj(f.file, out)
         merged = pipeline.add_merged(parts, title=title.strip() or Path(av[0].filename or "").stem, collection=collection.strip())
@@ -702,7 +709,7 @@ async def upload(files: list[UploadFile] = File(...), collection: str = Form("")
     if album:
         album.mkdir()
     for f in files:
-        name = re.sub(r"[/\\]", "_", f.filename or "file")
+        name = _upload_name(f.filename)
         in_album = album and Path(name).suffix.lower() in config.IMAGE_EXTS
         dest = (album if in_album else updir) / name
         with open(dest, "wb") as out:

@@ -4,7 +4,9 @@
 
 Trợ lý ghi chú cuộc họp chạy trên máy Mac, dùng **AssemblyAI** để chép lời và tóm tắt.
 
-Dự án mã nguồn mở · [Tải bản ứng dụng (DMG)](https://notetaker.trustsoft.stream/Meeting-Notetaker-0.3.2.dmg) · [Mã nguồn](https://github.com/tuandoan2604/meeting-notetaker) · [Giấy phép MIT](LICENSE) · [Nhật ký thay đổi](CHANGELOG.md)
+**English:** Meeting Notetaker is an open-source (MIT) macOS app that records meetings, transcribes and summarizes them with AssemblyAI using your own API key, and writes Markdown notes directly to your disk. Its interface runs as a local web page served on `127.0.0.1` inside the app. The documentation below is in Vietnamese.
+
+Dự án mã nguồn mở · [Tải bản ứng dụng (DMG)](https://notetaker.trustsoft.stream/Meeting-Notetaker-0.3.3.dmg) · [Các bản phát hành](https://github.com/tuandoan2604/meeting-notetaker/releases) · [Giấy phép MIT](LICENSE) · [Nhật ký thay đổi](CHANGELOG.md)
 
 - **Ghi cuộc họp** Google Meet, Microsoft Teams, Zoom hoặc họp trực tiếp ngay trên máy, không cần mời bot vào phòng.
 - **Chép lời hàng loạt** video, tệp âm thanh, thư mục trên máy, Google Drive (công khai hoặc riêng tư) và YouTube (video, danh sách phát, kênh, buổi phát trực tiếp).
@@ -29,7 +31,7 @@ Nguồn ─► ffmpeg (tách và nén âm thanh) ─► AssemblyAI (chép lời,
 Dành cho người dùng, không cần Terminal, Homebrew, Python hay Xcode.
 
 1. Mở tệp `Meeting-Notetaker-<phiên bản>.dmg`, kéo **Meeting Notetaker** vào thư mục **Applications**.
-2. Mở ứng dụng từ Launchpad hoặc thư mục Applications. Nếu macOS báo không mở được vì chưa xác minh nhà phát triển (bản chưa ký Developer ID): nhấp chuột phải vào ứng dụng › **Mở**, hoặc vào **Cài đặt hệ thống › Quyền riêng tư & Bảo mật › Vẫn mở**.
+2. Mở ứng dụng từ Launchpad hoặc thư mục **Applications**. Các bản `.dmg` phát hành chính thức đều đã ký Developer ID và được Apple chứng thực (notarize), nên mở được bình thường; cách nhấp chuột phải › **Mở** (hoặc **Cài đặt hệ thống › Quyền riêng tư & Bảo mật › Vẫn mở**) chỉ cần khi bạn tự đóng gói từ mã nguồn mà không có chứng chỉ.
 3. Vào **Cài đặt** trong ứng dụng, dán khóa API AssemblyAI ([lấy tại đây](https://www.assemblyai.com/app/api-keys)) rồi bấm **Lưu khóa**.
 4. Lần đầu ghi cuộc họp, macOS sẽ hỏi quyền **Micro** và **Ghi màn hình & âm thanh hệ thống** cho Meeting Notetaker; hãy cho phép.
 
@@ -45,7 +47,10 @@ Về quyền riêng tư: khi ứng dụng đang mở, việc kiểm tra chỉ t�
 
 ## Cài đặt từ mã nguồn
 
+Trước tiên, bạn tải mã nguồn về máy:
+
 ```bash
+git clone https://github.com/tuandoan2604/meeting-notetaker.git
 cd meeting-notetaker
 ./run.sh          # lần đầu: tạo môi trường, cài thư viện, tạo tệp .env
 ```
@@ -162,7 +167,7 @@ Trên giao diện web, mục **Hỏi đáp AI** trả lời kèm nguồn `[1] [2
 
 ## Dữ liệu được lưu ở đâu
 
-Mọi dữ liệu nằm trong thư mục dự án, trên máy của bạn:
+Mọi dữ liệu đều nằm trên máy của bạn. Khi chạy từ mã nguồn, dữ liệu nằm trong thư mục dự án; còn với bản ứng dụng đã cài, cấu trúc tương tự được lưu trong `~/Library/Application Support/Meeting Notetaker`:
 
 | Thư mục | Nội dung |
 |---|---|
@@ -187,6 +192,15 @@ Tệp âm thanh được gửi lên AssemblyAI để chép lời; văn bản và
 
 3. Khởi động lại ứng dụng. Từ đó mọi ghi chú, ảnh và âm thanh mới được lưu thẳng vào Drive.
 
+## Bảo mật và quyền riêng tư
+
+- **Máy chủ cục bộ:** Giao diện web chỉ chạy trên `127.0.0.1` và chỉ nhận yêu cầu gửi tới `127.0.0.1` hoặc `localhost` từ chính giao diện ứng dụng, chặn yêu cầu từ các trang web khác đang mở trên trình duyệt.
+- **Dữ liệu rời khỏi máy:** Chỉ âm thanh được gửi lên AssemblyAI để chép lời, văn bản và ảnh slide được gửi lên AssemblyAI LLM Gateway để tóm tắt bằng khóa API của bạn, và ứng dụng tải một tệp phiên bản tĩnh nhỏ để kiểm tra cập nhật. Dự án không vận hành máy chủ riêng và không thu thập dữ liệu sử dụng (telemetry).
+- **Khóa API:** Khóa AssemblyAI được lưu cục bộ trong `config.env` (bản ứng dụng) hoặc `.env` (chạy từ mã nguồn), chỉ tài khoản người dùng hiện tại trên máy mới đọc được.
+- **Phiên Google Drive:** Cookie phiên Google chỉ lưu cục bộ trên máy với quyền truy cập hạn chế và chỉ dùng để đọc Drive.
+- **Truy cập từ mạng nội bộ (tùy chọn nâng cao):** Nếu bạn chủ động chạy từ mã nguồn trên địa chỉ khác (`HOST=0.0.0.0`) và mở bằng IP mạng LAN hoặc tên miền riêng, hãy khai báo thêm biến `ALLOWED_HOSTS` (danh sách tên máy chủ cách nhau bằng dấu phẩy). Bản ứng dụng không cần thiết lập này.
+- **Báo cáo lỗ hổng:** Nếu bạn phát hiện vấn đề bảo mật, vui lòng gửi báo cáo riêng theo hướng dẫn trong [`SECURITY.md`](SECURITY.md) thay vì mở issue công khai.
+
 ## Cấu hình (`.env`)
 
 | Biến | Ý nghĩa |
@@ -201,6 +215,8 @@ Tệp âm thanh được gửi lên AssemblyAI để chép lời; văn bản và
 | `WORKERS` | Số mục xử lý song song |
 | `NOTE_LANGUAGE` | Ngôn ngữ viết tóm tắt (mặc định Tiếng Việt) |
 | `YTDLP_COOKIES_BROWSER` | Ví dụ `chrome`, để tải video YouTube cần đăng nhập |
+| `HOST`, `PORT` | Địa chỉ và cổng của giao diện web khi chạy từ mã nguồn (mặc định `127.0.0.1:8765`) |
+| `ALLOWED_HOSTS` | Tên máy chủ được phép ngoài `127.0.0.1` và `localhost`, cách nhau bằng dấu phẩy. Chỉ cần khi đặt `HOST=0.0.0.0` và mở bằng IP mạng LAN |
 
 ## Cấu trúc mã nguồn
 
