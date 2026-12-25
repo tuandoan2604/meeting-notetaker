@@ -105,7 +105,7 @@ def scan(src: str, collection: str = "", speakers_expected: int | None = None) -
     if not p.exists():
         raise ValueError(f"Không tìm thấy đường dẫn: {src}")
     files = media.find_media(p) if p.is_dir() else [p]  # thư mục: chỉ lấy video, âm thanh, PDF (ảnh lẻ thì kéo thả)
-    from concurrent.futures import Future, ThreadPoolExecutor as _TPE
+    from concurrent.futures import ThreadPoolExecutor as _TPE
     with _TPE(8) as ex:  # đọc thời lượng song song
         durs = list(ex.map(media.probe_duration, files))
     for f, dur in zip(files, durs, strict=True):

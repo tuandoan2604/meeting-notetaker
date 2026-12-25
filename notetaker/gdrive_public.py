@@ -206,6 +206,7 @@ def list_folder(url: str) -> list[dict]:
 def _download_ytdlp(fid: str, outdir: Path, with_video: bool = True, on_progress=None) -> tuple[Path, dict]:
     """Tải luồng video/audio từ trang xem Google Drive qua yt-dlp (dùng khi chủ tệp tắt nút Tải xuống)."""
     import yt_dlp
+
     from . import media
 
     def _hook(d: dict) -> None:

@@ -1,8 +1,10 @@
 # Meeting Notetaker
 
+[![CI](https://github.com/tuandoan2604/meeting-notetaker/actions/workflows/ci.yml/badge.svg)](https://github.com/tuandoan2604/meeting-notetaker/actions/workflows/ci.yml)
+
 Trợ lý ghi chú cuộc họp chạy trên máy Mac, dùng **AssemblyAI** để chép lời và tóm tắt.
 
-Dự án mã nguồn mở · [Tải bản ứng dụng (DMG)](https://notetaker.trustsoft.stream/Meeting-Notetaker-0.3.0.dmg) · [Mã nguồn](https://github.com/tuandoan2604/meeting-notetaker) · [Giấy phép MIT](LICENSE)
+Dự án mã nguồn mở · [Tải bản ứng dụng (DMG)](https://notetaker.trustsoft.stream/Meeting-Notetaker-0.3.0.dmg) · [Mã nguồn](https://github.com/tuandoan2604/meeting-notetaker) · [Giấy phép MIT](LICENSE) · [Nhật ký thay đổi](CHANGELOG.md)
 
 - **Ghi cuộc họp** Google Meet, Microsoft Teams, Zoom hoặc họp trực tiếp ngay trên máy, không cần mời bot vào phòng.
 - **Chép lời hàng loạt** video, tệp âm thanh, thư mục trên máy, Google Drive (công khai hoặc riêng tư) và YouTube (video, danh sách phát, kênh, buổi phát trực tiếp).
@@ -223,6 +225,8 @@ uvx ruff check notetaker tests             # kiểm tra mã nguồn
 .venv/bin/python tests/test_scan.py        # kiểm thử quét nguồn
 ```
 
+Mọi thay đổi vào nhánh chính (`master`) đều đi qua pull request. Các bước kiểm tra tự động (lint, kiểm thử, kiểm tra Swift và JavaScript) phải đạt trước khi chủ kho lưu trữ xem xét và gộp. Bạn có thể chạy trước các bước kiểm tra này trên máy bằng các lệnh đã liệt kê trong mục này.
+
 ## Đóng gói
 
 `./scripts/build_app.sh` tạo `dist/Meeting Notetaker.app` và `dist/Meeting-Notetaker-<phiên bản>.dmg` (Apple Silicon, macOS 15+). Cần `.venv` (`./run.sh` tạo), Command Line Tools và mạng ở lần đầu để tải PyInstaller, ffmpeg/ffprobe tĩnh ([Martin Riedl](https://ffmpeg.martin-riedl.de), GPL) và deno (lưu đệm trong `build/vendor`).
@@ -247,7 +251,7 @@ Biến khác: `VERSION` (mặc định lấy từ `pyproject.toml`), `INCLUDE_DE
 
 ## Phát hành bản mới
 
-1. Tăng `version` trong `pyproject.toml` và sửa liên kết tải ở đầu README, sau đó commit.
+1. Tăng `version` trong `pyproject.toml`, sửa liên kết tải ở đầu README và thêm mục mới vào `CHANGELOG.md`, sau đó commit.
 2. Đóng gói, ký và notarize (tạo tệp `dist/Meeting-Notetaker-<phiên bản>.dmg`):
 
    ```bash

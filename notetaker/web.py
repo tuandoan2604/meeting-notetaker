@@ -293,7 +293,7 @@ def prioritize(item_id: str):
     try:
         return pipeline.prioritize(item_id)
     except KeyError:
-        raise HTTPException(404)
+        raise HTTPException(404) from None
 
 
 def _delete_item(item_id: str) -> None:
