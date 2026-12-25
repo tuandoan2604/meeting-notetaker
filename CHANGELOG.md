@@ -2,6 +2,20 @@
 
 Các thay đổi đáng chú ý của Meeting Notetaker. Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [0.3.3] - 2026-12-25
+
+### Bảo mật
+
+- Mọi người dùng đang ở các phiên bản từ 0.2.0 đến 0.3.2 đều nên cập nhật lên 0.3.3 (các lỗ hổng bên dưới được phát hiện qua rà soát nội bộ ngày 25/12/2026, chưa có dấu hiệu bị khai thác). Máy chủ cục bộ trên `127.0.0.1` nay chỉ chấp nhận yêu cầu gửi tới `127.0.0.1` hoặc `localhost` và xuất phát từ chính giao diện ứng dụng (kiểm tra `Host`, `Origin` và `Sec-Fetch-Site`), ngăn trang web độc hại đang mở trên trình duyệt gửi lệnh xử lý hoặc dùng kỹ thuật DNS rebinding để đọc ghi chú, bản chép lời và đổi cài đặt.
+- Kiểm tra chặt mã ghi chú và từ chối đường dẫn chứa `..`, ngăn việc đọc trái phép tệp trong thư mục dữ liệu ứng dụng (bao gồm cookie phiên Google lưu cho Drive riêng tư) hoặc xóa sạch thư mục dữ liệu.
+- Lọc tên tệp tải lên chặt chẽ hơn, tắt trang tài liệu API tương tác (`/docs`, `/openapi.json`) và bổ sung các tiêu đề phản hồi tăng cường bảo mật (chặn đoán định dạng MIME, chặn nhúng trong khung iframe của trang khác, chặn trang khác tải ảnh và âm thanh).
+- Ghim các GitHub Actions trong quy trình CI theo đúng mã băm commit cố định.
+
+### Thêm
+
+- Biến môi trường tùy chọn `ALLOWED_HOSTS` (danh sách tên máy chủ cách nhau bằng dấu phẩy) cho trường hợp chủ động chạy máy chủ từ mã nguồn trên địa chỉ khác (`HOST=0.0.0.0`) và mở qua IP mạng LAN hoặc tên miền riêng; không cần thiết lập khi dùng bản ứng dụng.
+- Tệp `SECURITY.md` hướng dẫn báo cáo lỗ hổng và mục "Bảo mật và quyền riêng tư" trong README.
+
 ## [0.3.2] - 2026-12-25
 
 ### Thêm
@@ -55,6 +69,7 @@ Các thay đổi đáng chú ý của Meeting Notetaker. Định dạng theo [Ke
 - Tóm tắt dùng slide của cả buổi; trước đây buổi nhiều slide chỉ lấy phần đầu.
 - Vẫn bắt được slide khi giảng viên đi lại phía trước.
 
+[0.3.3]: https://github.com/tuandoan2604/meeting-notetaker/releases/tag/v0.3.3
 [0.3.2]: https://github.com/tuandoan2604/meeting-notetaker/releases/tag/v0.3.2
 [0.3.1]: https://github.com/tuandoan2604/meeting-notetaker/releases/tag/v0.3.1
 [0.3.0]: https://github.com/tuandoan2604/meeting-notetaker/releases/tag/v0.3.0

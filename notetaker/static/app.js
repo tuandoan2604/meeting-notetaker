@@ -704,7 +704,7 @@ function docSections(it) {
     <span class="owner">${a.owner ? avatar(a.owner, a.owner) + esc(shortName(a.owner)) : ''}</span></div>`).join('')}</div>` : '';
   const chapters = r.topics?.length ? `<div class="chapters">${r.topics.map(tp => `<div class="chapter" onclick="seek(${parseTs(tp.start)})"><span class="ts">${ico('play')}${esc(tp.start || '0:00')}</span><div><b>${esc(tp.title)}</b><p>${esc(tp.summary || '')}</p></div></div>`).join('')}</div>` : '';
   const fr = it.frames || [];
-  const slides = fr.length ? `<div class="slides">${fr.map(f => `<div class="slide" onclick="openLightbox('/api/items/${it.id}/frames/${f.file}')"><img loading="lazy" src="/api/items/${it.id}/frames/${f.file}" alt="">
+  const slides = fr.length ? `<div class="slides">${fr.map(f => `<div class="slide" data-src="${frameUrl(it, f)}" onclick="openLightbox(this.dataset.src)"><img loading="lazy" src="${frameUrl(it, f)}" alt="">
     <div class="cap">${f.page ? `<span class="small faint">${t('pageLabel', { n: f.page })}</span>` : `<button class="ts" onclick="event.stopPropagation();seek(${f.t})">${ico('play')}${fmtTs(f.t)}</button>`}<b class="clamp2">${esc(f.title || t('screenFallback'))}</b></div></div>`).join('')}</div>` : '';
   const quotes = r.highlights?.length ? r.highlights.map(h => `<div class="quote">“${esc(h.quote)}”<div class="by">${avatar(h.speaker, spk(h.speaker))}${esc(shortName(spk(h.speaker)))}<button class="ts" onclick="seek(${parseTs(h.time)})">${esc(h.time || '')}</button></div></div>`).join('') : '';
   const cnt = {}; for (const u of it.utterances || []) cnt[u.spk] = (cnt[u.spk] || 0) + (u.e - u.s);
@@ -754,7 +754,7 @@ function sentimentHtml(it) {
 function transcriptHtml(q) {
   const it = S.item, ql = fold(q.trim()), frames = ql ? [] : [...(it.frames || [])], utts = it.utterances || [], canEdit = !ACTIVE.has(it.status);
   let h = '', prev = null;
-  const fh = f => `<div class="rail-frame" onclick="openLightbox('/api/items/${it.id}/frames/${f.file}')"><img loading="lazy" src="/api/items/${it.id}/frames/${f.file}" alt="">
+  const fh = f => `<div class="rail-frame" data-src="${frameUrl(it, f)}" onclick="openLightbox(this.dataset.src)"><img loading="lazy" src="${frameUrl(it, f)}" alt="">
     <div class="cap"><span class="faint small">${ico('image')} ${f.page ? t('pageLabel', { n: f.page }) : t('onScreenAt', { ts: fmtTs(f.t) })}</span><b class="clamp2">${esc(f.title || t('screenFallback'))}</b></div></div>`;
   for (let i = 0; i < utts.length; i++) {
     const u = utts[i];
@@ -1187,7 +1187,8 @@ function editMeta() {
   el.querySelector('#emTitle').focus();
 }
 function askThis() { S.chat = []; S.askItem = { id: S.item.id, title: S.item.recap?.title || S.item.title }; location.hash = '#/ask'; }
-function openLightbox(src) { const lb = $('#lightbox'); lb.innerHTML = `<img src="${src}">`; lb.classList.add('on'); }
+const frameUrl = (it, f) => esc(`/api/items/${encodeURIComponent(it.id)}/frames/${encodeURIComponent(f.file)}`);
+function openLightbox(src) { const lb = $('#lightbox'), img = document.createElement('img'); img.src = src; lb.replaceChildren(img); lb.classList.add('on'); }
 function closeLightbox() { $('#lightbox').classList.remove('on'); }
 
 // ---------------------------------------------------------------- import (add)
@@ -1784,7 +1785,7 @@ function drawChat() {
       <div class="hints" style="justify-content:center">${sug.map(s => `<button class="chip" onclick="$('#qin').value=this.textContent;askQ()">${esc(s)}</button>`).join('')}</div></div>`; return;
   }
   el.innerHTML = S.chat.map(c => c.role === 'user' ? `<div class="msg-q">${esc(c.content)}</div>` : `<div class="msg-a"><div class="body">${c.pending ? '<div class="typing"><i></i><i></i><i></i></div>' : `<div class="prose">${md(c.content)}</div>`}</div>
-    ${(c.sources || []).length ? `<div class="sources">${c.sources.map(s => `<span class="source" onclick="location.hash='#/item/${s.item_id}'" title="${esc(s.text)}"><b>${s.n}</b><span class="clamp1">${esc(s.title)}</span><span class="faint mono">${s.ts}</span></span>`).join('')}</div>` : ''}</div>`).join('');
+    ${(c.sources || []).length ? `<div class="sources">${c.sources.map(s => `<span class="source" onclick="location.hash='#/item/${s.item_id}'" title="${esc(s.text)}"><b>${s.n}</b><span class="clamp1">${esc(s.title)}</span><span class="faint mono">${esc(s.ts)}</span></span>`).join('')}</div>` : ''}</div>`).join('');
   el.lastElementChild?.scrollIntoView({ block: 'end' });
 }
 async function askQ() {
@@ -1807,7 +1808,7 @@ async function doSearch() {
   const q = $('#sq').value.trim(); if (!q) return; S.lastQ = q;
   const rs = await api('/api/search?q=' + encodeURIComponent(q));
   $('#sres').innerHTML = rs.length ? `<div class="small faint" style="margin-bottom:8px">${t('searchCount', { n: rs.length })}</div><div class="card">${rs.map(r => `<div class="hit" onclick="location.hash='#/item/${r.item_id}'">
-    <div class="row"><b class="grow clamp1">${esc(r.title)}</b><span class="ts">${ico('play')}${r.ts}</span></div><div class="txt">${highlight(snippet(r.text.split('\n').slice(1).join(' '), q), q)}</div></div>`).join('')}</div>`
+    <div class="row"><b class="grow clamp1">${esc(r.title)}</b><span class="ts">${ico('play')}${esc(r.ts)}</span></div><div class="txt">${highlight(snippet(r.text.split('\n').slice(1).join(' '), q), q)}</div></div>`).join('')}</div>`
     : `<div class="card empty"><p>${t('searchNone', { q: esc(q) })}</p></div>`;
 }
 

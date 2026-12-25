@@ -29,7 +29,7 @@ for p, src in ((root / "Buoi 1" / "a.mp4", "sine=f=300:d=2"), (root / "Buoi 2" /
 submitted = []
 pipeline.submit = lambda iid: submitted.append(iid)  # không chạy thật
 
-c = TestClient(app)
+c = TestClient(app, base_url="http://127.0.0.1:8765")
 r = c.post("/api/scan", json={"source": f'"{root}"'}).json()  # có cả dấu nháy như khi kéo thả từ Finder
 assert len(r["items"]) == 3, r
 assert r["collection"] == "Khoa hoc ABC"
