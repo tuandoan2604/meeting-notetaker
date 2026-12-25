@@ -317,7 +317,18 @@ updates.requests.get = lambda url, **kw: calls.append("tắt") or _Resp(newer)
 c.post("/api/settings", json={"check_updates": False})
 assert not c.get("/api/update").json()["checked"] and "tắt" not in calls  # đã tắt thì không gọi mạng
 assert c.get("/api/update", params={"force": 1}).json()["available"]      # bấm "kiểm tra ngay" vẫn chạy
+c.post("/api/settings", json={"check_updates": True, "skipped_update": "9.9.9 "})
+updates.requests.get = lambda url, **kw: _Resp(newer)
+u = c.get("/api/update", params={"force": 1}).json()
+assert u["available"] and u["skipped"] == (u["latest"] == "9.9.9") and u["release_url"].endswith(f"/releases/tag/v{u['latest']}"), u
+c.post("/api/settings", json={"skipped_update": u["latest"]})
+assert c.get("/api/update").json()["skipped"]                                # bỏ qua đúng bản này
+updates.requests.get = lambda url, **kw: _Resp({**newer, "version": "99.0.0"})
+u = c.get("/api/update", params={"force": 1}).json()
+assert u["available"] and not u["skipped"], u                                # bản mới hơn thì báo lại
+c.post("/api/settings", json={"check_updates": False, "skipped_update": ""})
 ab = c.get("/api/about").json()
+assert ab["bug_url"].endswith("/issues/new?template=bug_report.yml") and ab["releases_url"].endswith("/releases"), ab
 assert ab["version"] == "0.3.0" and ab["license"] == "MIT" and "Tuannodev" in ab["copyright"] and not ab["check_updates"], ab
 assert ab["repo"].startswith("https://github.com/") and (config.ROOT / "LICENSE").read_text().startswith("MIT License")
 print("✓ báo bản mới, tắt được, giới thiệu và giấy phép")

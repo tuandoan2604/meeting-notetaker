@@ -53,12 +53,18 @@ const I = {
   bolt: '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
   chevUp: '<path d="m18 15-6-6-6 6"/>',
   chevDown: '<path d="m6 9 6 6 6-6"/>',
+  bug: '<path d="m8 2 1.88 1.88"/><path d="M14.12 3.88 16 2"/><path d="M9 7.13v-1a3.003 3.003 0 1 1 6 0v1"/><path d="M12 20c-3.3 0-6-2.7-6-6v-3a4 4 0 0 1 4-4h4a4 4 0 0 1 4 4v3c0 3.3-2.7 6-6 6"/><path d="M12 20v-9"/><path d="M6.53 9C4.6 8.8 3 7.1 3 5"/><path d="M6 13H2"/><path d="M3 21c0-2.1 1.7-3.9 3.8-4"/><path d="M20.97 5c0 2.1-1.6 3.8-3.5 4"/><path d="M22 13h-4"/><path d="M17.2 17c2.1.1 3.8 1.9 3.8 4"/>',
+  bulb: '<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/>',
+  scale: '<path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="m2 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10"/><path d="M12 3v18"/><path d="M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/>',
+  package: '<path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/>',
+  history: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/>',
 };
 // Logo thương hiệu (giữ màu gốc): Google Drive, YouTube, thư mục kiểu Finder
 const BRAND = {
   drive: '<svg class="logo" viewBox="0 0 87.3 78" aria-hidden="true"><path d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8h-27.5c0 1.55.4 3.1 1.2 4.5z" fill="#0066da"/><path d="m43.65 25-13.75-23.8c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44a9.06 9.06 0 0 0-1.2 4.5h27.5z" fill="#00ac47"/><path d="m73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5h-27.502l5.852 11.5z" fill="#ea4335"/><path d="m43.65 25 13.75-23.8c-1.35-.8-2.9-1.2-4.5-1.2h-18.5c-1.6 0-3.15.45-4.5 1.2z" fill="#00832d"/><path d="m59.8 53h-32.3l-13.75 23.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="#2684fc"/><path d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3l-13.75 23.8 16.15 28h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"/></svg>',
   youtube: '<svg class="logo" viewBox="0 0 28 20" aria-hidden="true"><path d="M27.4 3.1A3.5 3.5 0 0 0 24.9.6C22.7 0 14 0 14 0S5.3 0 3.1.6A3.5 3.5 0 0 0 .6 3.1C0 5.3 0 10 0 10s0 4.7.6 6.9a3.5 3.5 0 0 0 2.5 2.5C5.3 20 14 20 14 20s8.7 0 10.9-.6a3.5 3.5 0 0 0 2.5-2.5C28 14.7 28 10 28 10s0-4.7-.6-6.9Z" fill="#ff0000"/><path d="m11.2 14.3 7.3-4.3-7.3-4.3z" fill="#fff"/></svg>',
   finder: '<svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 6.2A2.2 2.2 0 0 1 4.2 4h4.6c.6 0 1.1.25 1.5.7L11.7 6.3h8.1A2.2 2.2 0 0 1 22 8.5v9.3a2.2 2.2 0 0 1-2.2 2.2H4.2A2.2 2.2 0 0 1 2 17.8Z" fill="#3a8ee6"/><path d="M2 9.3A1.3 1.3 0 0 1 3.3 8h17.4A1.3 1.3 0 0 1 22 9.3v8.5a2.2 2.2 0 0 1-2.2 2.2H4.2A2.2 2.2 0 0 1 2 17.8Z" fill="#6cb4f7"/></svg>',
+  github: '<svg class="logo" viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"/></svg>',
 };
 const ico = n => BRAND[n] || `<svg viewBox="0 0 24 24">${I[n] || ''}</svg>`;
 
@@ -146,7 +152,7 @@ async function setLang(l) {
 const miniProgress = st => { const i = STEPS.indexOf(st); return `<div class="mini-progress">${STEPS.map((_, k) => `<i class="${k < i ? 'on' : k === i ? 'cur' : ''}"></i>`).join('')}</div>`; };
 
 // ---------------------------------------------------------------- state & router
-const S = { status: null, colls: [], items: [], filter: 'all', type: '', q: '', page: 1, pageSize: 50, lastColl: undefined, item: null, chat: [], scan: null, recMode: localStorage.getItem('recMode') || 'online', follow: true, editLine: null, update: null };
+const S = { status: null, colls: [], items: [], filter: 'all', type: '', q: '', page: 1, pageSize: 50, lastColl: undefined, item: null, chat: [], scan: null, recMode: localStorage.getItem('recMode') || 'online', follow: true, editLine: null, update: null, about: null };
 function route() { const h = location.hash.replace(/^#\/?/, ''); const [name, ...rest] = h.split('/'); return { name: name || 'library', arg: rest.map(decodeURIComponent).join('/') }; }
 window.addEventListener('hashchange', () => { closePalette(); closeLightbox(); $('#main').scrollTop = 0; render(); });
 
@@ -178,9 +184,18 @@ function renderNav(r) {
   $('#nav').innerHTML = nav.map(([k, ic, l, x]) => `<a href="#/${k === 'library' ? '' : k}" class="${cur === k ? 'on' : ''}" title="${esc(l)}">${ico(ic)}<span class="lbl">${l}</span>${x}</a>`).join('');
   $('#colls').innerHTML = S.colls.length ? S.colls.map(c => `<a href="${collHref(c.name)}" class="${r.name === 'bo-suu-tap' && r.arg === collSlug(c.name) ? 'on' : ''}" title="${esc(c.name)}">
     <span class="dot" style="background:${colorOf(c.name)}"></span><span class="name">${esc(c.name || t('uncategorized'))}</span><span class="count">${c.count}</span></a>`).join('') : `<div class="empty">${t('noneYet')}</div>`;
+  const ver = S.about?.version;
+  const hasUpd = !!(S.update?.available && S.update.latest && !S.update.skipped);
+  const verTitle = hasUpd ? t('updAvailable', { v: S.update.latest }) : ver ? t('sideVersionTitle', { v: ver }) : '';
+  const verBtn = ver
+    ? `<button type="button" class="side-ver${hasUpd ? ' has-upd' : ''}" id="sideVer" title="${esc(verTitle)}" onclick="onSideVersionClick()">${hasUpd ? '<i class="upd-dot" aria-hidden="true"></i>' : ''}<span>v${esc(ver)}</span></button>`
+    : '';
   $('#sideFoot').innerHTML = `<a href="#/settings" class="${cur === 'settings' ? 'on' : ''}" title="${esc(t('navSettings'))}">${ico('gear')}<span class="lbl">${t('navSettings')}</span></a>
     <a href="#/storage" class="${cur === 'storage' ? 'on' : ''}" title="${esc(t('navStorage'))}">${ico('hdd')}<span class="lbl">${t('navStorage')}</span></a>
-    <div class="lang-toggle" role="group" aria-label="Language"><button type="button" class="${LANG === 'vi' ? 'on' : ''}" onclick="setLang('vi')">VI</button><button type="button" class="${LANG === 'en' ? 'on' : ''}" onclick="setLang('en')">EN</button></div>`;
+    <div class="side-foot-row">
+      <div class="lang-toggle" role="group" aria-label="Language"><button type="button" class="${LANG === 'vi' ? 'on' : ''}" onclick="setLang('vi')">VI</button><button type="button" class="${LANG === 'en' ? 'on' : ''}" onclick="setLang('en')">EN</button></div>
+      ${verBtn}
+    </div>`;
   const st = S.status;
   if (st) {
     const c = st.counts || {}, act = STEPS.reduce((a, k) => a + (c[k] || 0), 0);
@@ -193,11 +208,32 @@ function renderNav(r) {
 
 // ---------------------------------------------------------------- updates
 const _afterSettings = [];
+let _updShownVersion = null;
+let _updRetryTimer = 0;
 function updateNotes(u) {
   const n = u?.notes;
   if (!n) return '';
   if (typeof n === 'string') return n.trim();
   return String(n[LANG] || n.vi || n.en || '').trim();
+}
+function fmtPublishedAt(s) {
+  if (!s) return '';
+  const raw = String(s).trim();
+  const d = new Date(/^\d{4}-\d{2}-\d{2}$/.test(raw) ? raw + 'T12:00:00' : raw);
+  if (Number.isNaN(d.getTime())) return '';
+  try { return new Intl.DateTimeFormat(LANG === 'vi' ? 'vi-VN' : 'en-US', { dateStyle: 'medium' }).format(d); }
+  catch (e) { return ''; }
+}
+function notifyNativeUpdate() {
+  try { Promise.resolve(window.webkit?.messageHandlers?.notetaker?.postMessage({ action: 'refreshUpdate' })).catch(() => { }); }
+  catch (e) { }
+}
+function isUserBusy() {
+  if ($('.modal-bg') || $('#paletteBg')?.classList.contains('on') || $('#lightbox')?.classList.contains('on')) return true;
+  const a = document.activeElement;
+  if (!a) return false;
+  const tag = a.tagName;
+  return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || a.isContentEditable;
 }
 function downloadUpdate(url) {
   if (!url) return;
@@ -208,7 +244,104 @@ function dismissUpdate(v) {
   if (v) localStorage.setItem('updDismissed', v);
   drawUpdateNotice();
 }
+function syncSideVersion() {
+  const btn = $('#sideVer');
+  if (!btn || !S.about?.version) return;
+  const hasUpd = !!(S.update?.available && S.update.latest && !S.update.skipped);
+  btn.classList.toggle('has-upd', hasUpd);
+  btn.title = hasUpd ? t('updAvailable', { v: S.update.latest }) : t('sideVersionTitle', { v: S.about.version });
+  const nextHtml = `${hasUpd ? '<i class="upd-dot" aria-hidden="true"></i>' : ''}<span>v${esc(S.about.version)}</span>`;
+  if (btn.innerHTML !== nextHtml) btn.innerHTML = nextHtml;
+}
+async function goAbout() {
+  if (route().name !== 'settings') {
+    await new Promise(resolve => { _afterSettings.push(resolve); location.hash = '#/settings'; });
+  } else if (!$('#aboutGroup')) {
+    await new Promise(resolve => { _afterSettings.push(resolve); });
+  }
+  const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  $('#aboutGroup')?.scrollIntoView({ behavior: smooth ? 'smooth' : 'auto', block: 'end' });
+}
+function onSideVersionClick() {
+  if (S.update?.available && S.update.latest && !S.update.skipped) openUpdateDialog(S.update);
+  else goAbout();
+}
+function openUpdateDialog(u) {
+  if (!u?.available || !u.latest || $('.upd-modal')) return;
+  clearTimeout(_updRetryTimer);
+  _updRetryTimer = 0;
+  const prevFocus = document.activeElement;
+  const pub = fmtPublishedAt(u.published_at);
+  const sub = t('updCurrent', { v: u.current || '' }) + (pub ? ' · ' + pub : '');
+  const lines = updateNotes(u).split(/\r?\n/).map(l => l.replace(/^\s*[-*•]\s+/, '').trim()).filter(Boolean);
+  const notesHtml = lines.length
+    ? `<ul class="upd-dlg-list">${lines.map(l => `<li>${esc(l)}</li>`).join('')}</ul>`
+    : `<p class="upd-dlg-empty small muted">${esc(t('updNoNotes'))}</p>`;
+  const linkHtml = u.release_url
+    ? `<a class="upd-dlg-link" href="${esc(u.release_url)}" target="_blank" rel="noopener">${esc(t('updFullNotes'))}${ico('ext')}</a>`
+    : '';
+  const el = document.createElement('div');
+  el.className = 'modal-bg';
+  el.innerHTML = `<div class="modal upd-modal" role="dialog" aria-modal="true" aria-labelledby="updDlgTitle">
+    <div class="upd-dlg-head">
+      <span class="upd-dlg-ico" aria-hidden="true">${ico('download')}</span>
+      <div class="grow">
+        <h3 id="updDlgTitle">${esc(t('updDlgTitle', { v: u.latest }))}</h3>
+        <div class="small muted">${esc(sub)}</div>
+      </div>
+    </div>
+    <div class="upd-dlg-sec">${esc(t('updWhatsNew'))}</div>
+    <div class="upd-dlg-notes">${notesHtml}</div>
+    ${linkHtml}
+    <div class="modal-foot upd-dlg-foot">
+      <button type="button" class="btn ghost upd-dlg-skip" id="updDlgSkip">${esc(t('btnSkipVersion'))}</button>
+      <div class="upd-dlg-acts">
+        <button type="button" class="btn" id="updDlgLater">${esc(t('btnRemindLater'))}</button>
+        <button type="button" class="btn accent" id="updDlgDl">${ico('download')}<span>${esc(t('btnDownloadUpdate'))}</span></button>
+      </div>
+    </div></div>`;
+  const close = () => {
+    _updShownVersion = u.latest;
+    el.remove();
+    document.removeEventListener('keydown', onKey);
+    if (prevFocus && document.contains(prevFocus)) prevFocus.focus?.();
+  };
+  const onKey = e => { if (e.key === 'Escape') { e.preventDefault(); close(); } };
+  el.onclick = e => { if (e.target === el) close(); };
+  document.addEventListener('keydown', onKey);
+  document.body.appendChild(el);
+  el.querySelector('#updDlgLater').onclick = close;
+  const dlBtn = el.querySelector('#updDlgDl');
+  dlBtn.onclick = () => { downloadUpdate(u.url); close(); };
+  const skipBtn = el.querySelector('#updDlgSkip');
+  skipBtn.onclick = async () => {
+    skipBtn.disabled = true;
+    try {
+      await api('/api/settings', { json: { skipped_update: u.latest } });
+      if (S.update && S.update.latest === u.latest) S.update.skipped = true;
+      drawUpdateNotice();
+      toast(t('toastUpdSkipped', { v: u.latest }));
+      notifyNativeUpdate();
+      close();
+    } catch (e) {
+      toast(e.message, 'error');
+      skipBtn.disabled = false;
+    }
+  };
+  dlBtn.focus();
+}
+function maybeAutoOpenUpdate(u) {
+  clearTimeout(_updRetryTimer);
+  _updRetryTimer = 0;
+  if (!u?.available || !u.latest || u.skipped || _updShownVersion === u.latest) return;
+  if (isUserBusy()) {
+    _updRetryTimer = setTimeout(() => maybeAutoOpenUpdate(S.update), 30 * 1000);
+    return;
+  }
+  openUpdateDialog(u);
+}
 function drawUpdateNotice() {
+  syncSideVersion();
   const foot = $('#sideFoot'); if (!foot) return;
   let el = $('#updNotice');
   if (!el) {
@@ -218,7 +351,7 @@ function drawUpdateNotice() {
     foot.parentNode.insertBefore(el, foot);
   }
   const u = S.update;
-  const show = !!(u?.available && u.latest && localStorage.getItem('updDismissed') !== u.latest);
+  const show = !!(u?.available && u.latest && !u.skipped && localStorage.getItem('updDismissed') !== u.latest);
   if (!show) {
     if (el.dataset.key) { el.dataset.key = ''; el.innerHTML = ''; }
     return;
@@ -229,19 +362,22 @@ function drawUpdateNotice() {
   if (el.dataset.key === key) return;
   el.dataset.key = key;
   el.innerHTML = `<div class="card upd-card">
-    <div class="upd-head">
-      <span class="upd-ico" aria-hidden="true">${ico('download')}</span>
-      <div class="upd-titles">
-        <div class="upd-title">${esc(t('updAvailable', { v: u.latest }))}</div>
-        <div class="small muted">${esc(t('updCurrent', { v: u.current || '' }))}</div>
+    <button type="button" class="upd-body-btn" title="${esc(t('updViewDetails'))}">
+      <div class="upd-head">
+        <span class="upd-ico" aria-hidden="true">${ico('download')}</span>
+        <div class="upd-titles">
+          <div class="upd-title">${esc(t('updAvailable', { v: u.latest }))}</div>
+          <div class="small muted">${esc(t('updCurrent', { v: u.current || '' }))}</div>
+        </div>
       </div>
-    </div>
-    ${notes ? `<div class="upd-notes small muted">${esc(notes)}</div>` : ''}
+      ${notes ? `<div class="upd-notes small muted">${esc(notes)}</div>` : ''}
+    </button>
     <div class="upd-acts">
       <button type="button" class="btn sm accent upd-dl" title="${esc(t('updAvailable', { v: u.latest }))}" aria-label="${esc(t('btnDownloadUpdate'))} ${esc(u.latest)}">${ico('download')}<span>${esc(t('btnDownloadUpdate'))}</span></button>
       <button type="button" class="btn sm upd-later">${esc(t('btnLater'))}</button>
     </div>
   </div>`;
+  el.querySelector('.upd-body-btn').onclick = () => openUpdateDialog(u);
   el.querySelector('.upd-dl').onclick = () => downloadUpdate(u.url);
   el.querySelector('.upd-later').onclick = () => dismissUpdate(u.latest);
 }
@@ -249,6 +385,7 @@ async function checkUpdate(force = false) {
   try {
     S.update = await api('/api/update' + (force ? '?force=1' : ''));
     drawUpdateNotice();
+    if (!force) maybeAutoOpenUpdate(S.update);
     return S.update;
   } catch (e) {
     if (force) {
@@ -275,9 +412,12 @@ function renderUpdStatus(u) {
     const notes = updateNotes(u);
     el.innerHTML = `<div class="upd-st-line upd-st-avail"><span>${esc(t('updAvailable', { v: u.latest }))}</span>`
       + (u.url ? `<button type="button" class="btn sm accent" id="updDlInline">${esc(t('btnDownloadUpdate'))}</button>` : '')
+      + `<button type="button" class="btn sm" id="updDetailsInline">${esc(t('updViewDetails'))}</button>`
       + `</div>${notes ? `<div class="upd-st-notes small muted">${esc(notes)}</div>` : ''}`;
     const dl = el.querySelector('#updDlInline');
     if (dl) dl.onclick = () => downloadUpdate(u.url);
+    const det = el.querySelector('#updDetailsInline');
+    if (det) det.onclick = () => openUpdateDialog(u);
     return;
   }
   el.innerHTML = `<div class="upd-st-line muted">${esc(t('updUpToDate'))}</div>`;
@@ -290,15 +430,16 @@ async function runUpdateCheck() {
   const u = await checkUpdate(true);
   if ($('#updCheck')) $('#updCheck').disabled = false;
   renderUpdStatus(u || { error: true });
+  if (u?.available) openUpdateDialog(u);
 }
 window.checkUpdateNow = async () => {
-  if (route().name !== 'settings') {
-    await new Promise(resolve => { _afterSettings.push(resolve); location.hash = '#/settings'; });
-  } else if (!$('#aboutGroup')) {
-    await new Promise(resolve => { _afterSettings.push(resolve); });
-  }
-  $('#aboutGroup')?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+  await goAbout();
   if ($('#updCheck')) await runUpdateCheck();
+};
+window.showUpdateDialog = async () => {
+  if (!S.update?.available) await checkUpdate(true);
+  if (S.update?.available) { openUpdateDialog(S.update); return; }
+  await window.checkUpdateNow();
 };
 async function refreshStatus() {
   const [st, cs] = await Promise.all([api('/api/status'), api('/api/collections')]);
@@ -1485,7 +1626,8 @@ function keyBanner() {
     <div class="banner-acts"><a class="btn sm accent" href="#/settings">${ico('gear')}${t('btnOpenSettings')}</a></div></div>`;
 }
 async function viewSettings(m) {
-  const [d, about] = await Promise.all([api('/api/settings'), api('/api/about').catch(() => null)]);
+  const [d, about] = await Promise.all([api('/api/settings'), S.about ? Promise.resolve(S.about) : api('/api/about').catch(() => null)]);
+  if (about) S.about = about;
   const st = d.settings, k = d.api_key;
   const sw = (key, title, desc, extra = '') => `<label class="set-row"><div class="grow"><b>${title}</b><div class="small muted">${desc}</div>${extra}</div>
     <span class="switch"><input type="checkbox" data-k="${key}" ${st[key] ? 'checked' : ''}><i></i></span></label>`;
@@ -1493,24 +1635,29 @@ async function viewSettings(m) {
   const pii = `<div class="pii-pols ${st.redact_pii ? '' : 'hidden'}" id="piiPols">${Object.keys(d.pii_policies).map(pk =>
     `<label class="pii-pol"><input type="checkbox" data-pol="${pk}" ${st.pii_policies.includes(pk) ? 'checked' : ''}>${esc(piiLabel(pk))}</label>`).join('')}
     <div class="small faint" style="flex-basis:100%">${t('setPiiNote')}</div></div>`;
+  const aboutLinks = about ? [
+    { title: 'GitHub repository', desc: 'Source code, releases and roadmap', href: about.repo, icon: 'github' },
+    { title: 'Report a bug', desc: 'Open an issue with steps to reproduce', href: about.bug_url || about.issues_url, icon: 'bug' },
+    { title: 'Request a feature', desc: 'Suggest an improvement or a new capability', href: about.feature_url || about.issues_url, icon: 'bulb' },
+    { title: 'Release notes', desc: 'What changed in each version', href: about.changelog_url || about.releases_url || about.repo, icon: 'history' },
+    { title: `${about.license} License`, desc: 'Free to use, modify and distribute', href: about.license_url, icon: 'scale' },
+    { title: 'Third-party notices', desc: 'Open-source components and their licenses', href: about.notices_url, icon: 'package' },
+  ].filter(x => x.href) : [];
   const aboutHtml = about ? `<div class="set-group" id="aboutGroup"><div class="set-title">${t('setAboutGroup')}</div><div class="card">
       <div class="set-row about-row">
         <div class="grow">
-          <b>Meeting Notetaker</b>
-          <div class="small muted">${esc(t('aboutVersion', { v: about.version }))}</div>
+          <div class="about-title-row"><b>Meeting Notetaker</b><span class="ver-pill">v${esc(about.version)}</span></div>
           ${about.can_check ? `<div class="upd-status" id="updStatus" aria-live="polite"></div>` : ''}
         </div>
         ${about.can_check ? `<button type="button" class="btn sm" id="updCheck">${ico('refresh')}${t('btnCheckUpdate')}</button>` : ''}
       </div>
       ${sw('check_updates', t('setAutoUpdTitle'), t('setAutoUpdDesc'))}
       <div class="set-row about-row about-meta">
-        <div class="about-links">
-          ${about.repo ? `<a href="${esc(about.repo)}" target="_blank" rel="noopener">${t('aboutSource')}${ico('ext')}</a>` : ''}
-          ${about.license_url ? `<a href="${esc(about.license_url)}" target="_blank" rel="noopener">${t('aboutLicense', { name: esc(about.license) })}${ico('ext')}</a>` : ''}
-          ${about.notices_url ? `<a href="${esc(about.notices_url)}" target="_blank" rel="noopener">${t('aboutNotices')}${ico('ext')}</a>` : ''}
-          ${about.issues_url ? `<a href="${esc(about.issues_url)}" target="_blank" rel="noopener">${t('aboutIssues')}${ico('ext')}</a>` : ''}
-        </div>
-        <div class="about-foot small faint">${esc(about.copyright)} · ${t('aboutOpenSource')}</div>
+        ${aboutLinks.length ? `<div class="about-grid">${aboutLinks.map(x => `<a class="about-link" href="${esc(x.href)}" target="_blank" rel="noopener">
+          <span class="about-link-ico" aria-hidden="true">${ico(x.icon)}</span>
+          <span class="about-link-txt grow"><span class="about-link-title">${esc(x.title)}</span><span class="about-link-desc clamp1">${esc(x.desc)}</span></span>
+          <span class="about-link-ext" aria-hidden="true">${ico('ext')}</span></a>`).join('')}</div>` : ''}
+        <div class="about-foot small faint">${esc(about.copyright)} · Open-source software released under the ${esc(about.license)} License.</div>
       </div>
     </div></div>` : '';
   m.innerHTML = `<div class="page narrow"><div class="head"><div class="grow"><h1>${t('setTitle')}</h1>
@@ -1741,4 +1888,12 @@ async function tick() {
     if (r.name === 'record' && !!S.status.recorder?.active !== !!$('#lvTimer')) render();
   } catch (e) { }
 }
-(async () => { try { await refreshStatus(); } catch (e) { } render(); checkUpdate(false); setInterval(tick, 4000); setInterval(pollRecorder, 500); setInterval(() => checkUpdate(false), 6 * 3600 * 1000); })();
+(async () => {
+  try { await refreshStatus(); } catch (e) { }
+  api('/api/about').then(a => { S.about = a; renderNav(route()); }).catch(() => { });
+  render();
+  checkUpdate(false);
+  setInterval(tick, 4000);
+  setInterval(pollRecorder, 500);
+  setInterval(() => checkUpdate(false), 3600 * 1000);
+})();

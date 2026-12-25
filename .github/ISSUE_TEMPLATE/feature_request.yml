@@ -1,0 +1,31 @@
+name: Feature request
+description: Suggest an improvement or a new capability for the app.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem to solve
+      description: Explain what is difficult or missing in your current workflow.
+      placeholder: When exporting a weekly collection, I have to copy each Markdown note one by one.
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: Desired behavior
+      description: Describe what you would like to happen.
+      placeholder: Add an option to export all notes in a collection as a single zip archive.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Optional description of any workarounds or other approaches you tried.
+      placeholder: Opening the data folder in Finder and copying the Markdown files manually.
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Optional screenshots, examples, or extra context.
