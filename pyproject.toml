@@ -1,6 +1,6 @@
 [project]
 name = "meeting-notetaker"
-version = "0.3.1"
+version = "0.3.2"
 description = "Ghi chú cuộc họp bằng AI: ghi âm Meet/Teams/Zoom, chép lời video, YouTube, Google Drive, trích slide và tạo kho kiến thức Markdown có tìm kiếm, hỏi đáp."
 readme = "README.md"
 requires-python = ">=3.11"
