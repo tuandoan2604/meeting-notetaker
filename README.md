@@ -6,7 +6,7 @@ Trợ lý ghi chú cuộc họp chạy trên máy Mac, dùng **AssemblyAI** đ�
 
 **English:** Meeting Notetaker is an open-source (MIT) macOS app that records meetings, transcribes and summarizes them with AssemblyAI using your own API key, and writes Markdown notes directly to your disk. Its interface runs as a local web page served on `127.0.0.1` inside the app. The documentation below is in Vietnamese.
 
-Dự án mã nguồn mở · [Tải bản ứng dụng (DMG)](https://notetaker.trustsoft.stream/Meeting-Notetaker-0.3.3.dmg) · [Các bản phát hành](https://github.com/tuandoan2604/meeting-notetaker/releases) · [Giấy phép MIT](LICENSE) · [Nhật ký thay đổi](CHANGELOG.md)
+Dự án mã nguồn mở · [Tải bản ứng dụng (DMG)](https://notetaker.trustsoft.stream/Meeting-Notetaker-0.3.4.dmg) · [Các bản phát hành](https://github.com/tuandoan2604/meeting-notetaker/releases) · [Giấy phép MIT](LICENSE) · [Nhật ký thay đổi](CHANGELOG.md)
 
 - **Ghi cuộc họp** Google Meet, Microsoft Teams, Zoom hoặc họp trực tiếp ngay trên máy, không cần mời bot vào phòng.
 - **Chép lời hàng loạt** video, tệp âm thanh, thư mục trên máy, Google Drive (công khai hoặc riêng tư) và YouTube (video, danh sách phát, kênh, buổi phát trực tiếp).
