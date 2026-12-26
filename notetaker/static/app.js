@@ -77,6 +77,11 @@ const parseTs = t => String(t || '0').split(':').reduce((a, x) => a * 60 + (+x |
 const fmtDur = s => { s = Math.round(s || 0); if (!s) return '—'; if (s < 60) return t('durSec', { s }); const h = Math.floor(s / 3600), m = Math.round(s % 3600 / 60); return h ? (m ? t('durHrMin', { h, m }) : t('durHr', { h })) : t('durMin', { m }); };
 const fmtDurShort = s => { s = Math.round(s || 0); if (!s) return '—'; if (s < 60) return t('durSec', { s }); const h = Math.floor(s / 3600), m = Math.round(s % 3600 / 60); return h ? t('durShortHrMin', { h, m: String(m).padStart(2, '0') }) : t('durMin', { m }); };
 const fmtSize = b => b >= 1e9 ? (b / 1e9).toFixed(1) + ' GB' : b >= 1e6 ? (b / 1e6).toFixed(1) + ' MB' : b >= 1e3 ? Math.round(b / 1e3) + ' KB' : (b || 0) + ' B';
+const fmtDateTime = ts => {
+  if (!ts) return '—';
+  const d = new Date(ts * 1000), p = n => String(n).padStart(2, '0');
+  return `${fmtDate(`${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`)} ${p(d.getHours())}:${p(d.getMinutes())}`;
+};
 const fmtDate = d => { if (!d) return '—'; const [y, m, dd] = d.split('-'); if (!dd) return d; return LANG === 'en' ? `${y}-${m.padStart(2, '0')}-${dd.padStart(2, '0')}` : `${dd.padStart(2, '0')}/${m.padStart(2, '0')}/${y}`; };
 const PALETTE = ['#6366f1', '#ec4899', '#f59e0b', '#10b981', '#06b6d4', '#8b5cf6', '#ef4444', '#84cc16', '#0ea5e9', '#f97316'];
 const hash = s => { let h = 0; for (const c of String(s)) h = (h * 31 + c.charCodeAt(0)) | 0; return Math.abs(h); };
@@ -152,7 +157,7 @@ async function setLang(l) {
 const miniProgress = st => { const i = STEPS.indexOf(st); return `<div class="mini-progress">${STEPS.map((_, k) => `<i class="${k < i ? 'on' : k === i ? 'cur' : ''}"></i>`).join('')}</div>`; };
 
 // ---------------------------------------------------------------- state & router
-const S = { status: null, colls: [], items: [], filter: 'all', type: '', q: '', page: 1, pageSize: 50, lastColl: undefined, item: null, chat: [], scan: null, recMode: localStorage.getItem('recMode') || 'online', follow: true, editLine: null, update: null, about: null };
+const S = { status: null, colls: [], items: [], filter: 'all', type: '', sort: localStorage.getItem('libSort') === 'added' ? 'added' : 'date', q: '', page: 1, pageSize: 50, lastColl: undefined, item: null, chat: [], scan: null, recMode: localStorage.getItem('recMode') || 'online', follow: true, editLine: null, update: null, about: null };
 function route() { const h = location.hash.replace(/^#\/?/, ''); const [name, ...rest] = h.split('/'); return { name: name || 'library', arg: rest.map(decodeURIComponent).join('/') }; }
 window.addEventListener('hashchange', () => { closePalette(); closeLightbox(); $('#main').scrollTop = 0; render(); });
 
@@ -454,7 +459,7 @@ async function refreshStatus() {
 
 // ---------------------------------------------------------------- library
 function groupOf(i) {
-  const d = i.recorded_at ? new Date(i.recorded_at + 'T12:00:00') : new Date((i.created_at || 0) * 1000);
+  const d = i.recorded_at && S.sort !== 'added' ? new Date(i.recorded_at + 'T12:00:00') : new Date((i.created_at || 0) * 1000);
   const now = new Date(), day = 864e5, diff = Math.floor((new Date(now.toDateString()) - new Date(d.toDateString())) / day);
   if (diff <= 0) return t('today'); if (diff === 1) return t('yesterday'); if (diff < 7) return t('last7d'); if (diff < 31) return t('last30d');
   return t('monthYear', { m: d.getMonth() + 1, y: d.getFullYear() });
@@ -483,13 +488,15 @@ async function viewLibrary(m, coll) {
     ${keyBanner()}
     <div class="lib-tools"><div class="search">${ico('search')}<input class="input" id="libq" placeholder="${esc(t('filterPlaceholder'))}" value="${esc(S.q)}"></div>
       <div class="seg" id="seg">${[['all', t('filterAll')], ['active', t('filterActive')], ['error', t('filterError')]].map(([k, l]) => `<button data-k="${k}" class="${S.filter === k ? 'on' : ''}">${l}</button>`).join('')}</div>
-      <select class="input${types.length ? '' : ' hidden'}" id="libType" aria-label="${esc(t('filterTypeLabel'))}"><option value="">${esc(t('filterAllTypes'))}</option>${types.map(k => `<option value="${esc(k)}" ${S.type === k ? 'selected' : ''}>${esc(typeLabel(k))} (${typeCounts[k]})</option>`).join('')}</select></div>` : ''}
+      <select class="input${types.length ? '' : ' hidden'}" id="libType" aria-label="${esc(t('filterTypeLabel'))}"><option value="">${esc(t('filterAllTypes'))}</option>${types.map(k => `<option value="${esc(k)}" ${S.type === k ? 'selected' : ''}>${esc(typeLabel(k))} (${typeCounts[k]})</option>`).join('')}</select>
+      <select class="input" id="libSort" aria-label="${esc(t('sortLabel'))}">${[['date', t('sortByDate')], ['added', t('sortByAdded')]].map(([k, l]) => `<option value="${k}" ${S.sort === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></div>` : ''}
     ${its.length ? '' : keyBanner()}${errorBar(its, coll)}
     <div id="list"></div></div>`;
   if (its.length) {
     $('#libq').oninput = e => { S.q = e.target.value; S.page = 1; drawList(); };
     $$('#seg button').forEach(b => b.onclick = () => { S.filter = b.dataset.k; S.page = 1; $$('#seg button').forEach(x => x.classList.toggle('on', x === b)); drawList(); });
     $('#libType').onchange = e => { S.type = e.target.value; S.page = 1; drawList(); };
+    $('#libSort').onchange = e => { S.sort = e.target.value; localStorage.setItem('libSort', S.sort); S.page = 1; drawList(); };
   }
   drawList();
 }
@@ -529,10 +536,12 @@ function drawList() {
     && (!S.type || i.type === S.type)
     && (!q || fold(`${i.recap_title || ''} ${i.title || ''} ${i.collection || ''}`).includes(q)));
   if (!rows.length) { el.innerHTML = `<div class="card empty"><p>${t('noMatch')}</p></div>`; return; }
+  const added = S.sort === 'added';
+  if (added) rows.sort((a, b) => (b.created_at || 0) - (a.created_at || 0));
   const pages = Math.max(1, Math.ceil(rows.length / S.pageSize));
   if (S.page > pages) S.page = pages;
   const start = (S.page - 1) * S.pageSize, slice = rows.slice(start, start + S.pageSize);
-  let html = `<div class="table"><div class="thead"><span>${t('colName')}</span><span>${t('colCollection')}</span><span>${t('colDuration')}</span><span>${t('colDate')}</span><span>${t('colStatus')}</span></div>`, g = null;
+  let html = `<div class="table"><div class="thead"><span>${t('colName')}</span><span>${t('colCollection')}</span><span>${t('colDuration')}</span><span>${t(added ? 'colAdded' : 'colDate')}</span><span>${t('colStatus')}</span></div>`, g = null;
   for (const i of slice) {
     const gg = groupOf(i); if (gg !== g) { html += `<div class="group">${gg}</div>`; g = gg; }
     const [ic, label] = srcInfo(i.source_type);
@@ -547,7 +556,7 @@ function drawList() {
         ? `<span class="coll-cell"><span class="coll-pill link" role="link" tabindex="0" title="${esc(t('openCollectionTitle', { name: i.collection }))}" onclick="event.preventDefault();event.stopPropagation();location.hash='${collHref(i.collection)}'"><span class="dot" style="background:${colorOf(i.collection)}"></span><span class="clamp1">${esc(i.collection)}</span></span><button type="button" class="coll-edit-btn" title="${esc(t('collChangeTitle'))}" onclick="event.preventDefault();event.stopPropagation();openCollPicker('${i.id}',${esc(JSON.stringify(i.collection))},${esc(JSON.stringify(i.recap_title || i.title))})">${ico('edit')}</button></span>`
         : `<button type="button" class="coll-add" onclick="event.preventDefault();event.stopPropagation();openCollPicker('${i.id}','',${esc(JSON.stringify(i.recap_title || i.title))})">${ico('plus')}${t('btnAssignColl')}</button>`}</div>
       <div class="cell">${fmtDurShort(i.duration)}</div>
-      <div class="cell">${fmtDate(i.recorded_at)}</div>
+      <div class="cell nowrap">${added ? fmtDateTime(i.created_at) : fmtDate(i.recorded_at)}</div>
       <div class="status-cell">${i.status === 'done'
         ? `<span class="row small faint">${ico('check')}${t('doneShort')}${i.n_frames ? ` · ${t('nFrames', { n: i.n_frames })}` : ''}${i.n_actions ? ` · ${t('nTasks', { n: i.n_actions })}` : ''}</span>`
         : badge(i.status, i.progress)}${i.status === 'queued' ? `<button type="button" class="btn xs prio-btn" title="${esc(t('btnPrioritizeTitle'))}" onclick="event.preventDefault();event.stopPropagation();prioritizeItem('${i.id}')">${ico('bolt')}${t('btnPrioritize')}</button>` : ''}</div></a>`;

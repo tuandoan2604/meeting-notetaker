@@ -2,6 +2,16 @@
 
 Các thay đổi đáng chú ý của Meeting Notetaker. Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 
+## [Chưa phát hành]
+
+### Thêm
+
+- Thư viện có thêm lựa chọn sắp xếp **Mới thêm gần đây**, xếp theo lúc nhập tệp và hiện ngày giờ đã thêm; ứng dụng nhớ lựa chọn này.
+
+### Sửa
+
+- Buổi phát trực tiếp trên YouTube lấy ngày phát thay vì ngày tạo trang video, nên không còn bị ghi lệch ngày trong thư viện, tên tệp ghi chú và bản tóm tắt.
+
 ## [0.3.3] - 2026-12-25
 
 ### Bảo mật
