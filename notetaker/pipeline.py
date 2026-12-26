@@ -318,11 +318,8 @@ def _get_audio_url(item: dict) -> str:
             item["source"], vid, with_video=extract_imgs,
             on_progress=lambda pct, detail: set_progress(item_id, pct, detail),
         )
-        date = ymeta.get("upload_date") or ""
-        if len(date) == 8:
-            date = f"{date[:4]}-{date[4:6]}-{date[6:]}"
         meta = {**(item.get("meta") or {}), **ymeta}
-        db.upsert_item(item_id, title=ymeta.get("title") or item["title"], recorded_at=date or None,
+        db.upsert_item(item_id, title=ymeta.get("title") or item["title"], recorded_at=media.youtube_date(ymeta),
                        duration=ymeta.get("duration") or 0, meta=meta)
         src = path
     elif st == "gdrive":

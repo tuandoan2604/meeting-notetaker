@@ -333,6 +333,18 @@ assert ab["version"] == "0.3.0" and ab["license"] == "MIT" and "Tuannodev" in ab
 assert ab["repo"].startswith("https://github.com/") and (config.ROOT / "LICENSE").read_text().startswith("MIT License")
 print("✓ báo bản mới, tắt được, giới thiệu và giấy phép")
 
+# --- Ngày của video YouTube: livestream lên lịch trước lấy ngày phát, không lấy ngày tạo trang
+import datetime as _dt  # noqa: E402
+
+aired = _dt.datetime(2026, 5, 20, 19, 7)
+assert media.youtube_date({"upload_date": "20260511", "release_date": "20260520", "release_timestamp": aired.timestamp()}) == "2026-05-20"
+assert media.youtube_date({"upload_date": "20260511", "release_date": "20260520"}) == "2026-05-20"
+assert media.youtube_date({"upload_date": "20260511", "release_timestamp": None}) == "2026-05-11"   # video thường, tệp .json cũ
+early = _dt.datetime(2026, 5, 20, 0, 30)                                                             # 0h30 giờ máy vẫn là ngày 20
+assert media.youtube_date({"release_date": "20260519", "release_timestamp": early.timestamp()}) == "2026-05-20"
+assert media.youtube_date({}) is None
+print("✓ ngày livestream theo lúc phát")
+
 # --- Máy chủ cục bộ chỉ nhận yêu cầu từ chính giao diện của nó
 from notetaker import guard, web  # noqa: E402
 

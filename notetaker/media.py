@@ -1,6 +1,7 @@
 """Chuẩn bị audio (ffmpeg) và tải YouTube (yt-dlp)."""
 from __future__ import annotations
 
+import datetime as dt
 import hashlib
 import json
 import logging
@@ -195,6 +196,15 @@ def _has_video_ext(p: Path) -> bool:
     return p.suffix.lower() in (".mp4", ".mkv", ".mov") and p.stat().st_size > 0
 
 
+def youtube_date(info: dict) -> str | None:
+    """Day the video aired, as YYYY-MM-DD in local time."""
+    # Livestreams: upload_date is when the page or the replay was created (wrong for 32 of 140, measured 27/12).
+    if info.get("release_timestamp"):
+        return dt.datetime.fromtimestamp(info["release_timestamp"]).strftime("%Y-%m-%d")
+    d = info.get("release_date") or info.get("upload_date") or ""
+    return f"{d[:4]}-{d[4:6]}-{d[6:]}" if len(d) == 8 else None
+
+
 def download_youtube(url: str, video_id: str, with_video: bool = False, on_progress=None) -> tuple[Path, dict]:
     import yt_dlp
 
@@ -255,7 +265,9 @@ def download_youtube(url: str, video_id: str, with_video: bool = False, on_progr
         "id": info.get("id"),
         "title": info.get("title"),
         "channel": info.get("channel") or info.get("uploader"),
-        "upload_date": info.get("upload_date") or info.get("release_date"),
+        "upload_date": info.get("upload_date"),
+        "release_date": info.get("release_date"),
+        "release_timestamp": info.get("release_timestamp"),
         "duration": info.get("duration"),
         "webpage_url": info.get("webpage_url") or url,
         "description": (info.get("description") or "")[:3000],

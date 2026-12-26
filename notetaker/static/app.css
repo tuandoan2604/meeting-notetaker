@@ -184,6 +184,7 @@ input[type=checkbox] { width: 15px; height: 15px; accent-color: var(--accent); c
 .trow .d { font-size: 12.5px; color: var(--text-3); margin-top: 1px; }
 .trow .d .err { color: var(--red); }
 .trow .cell { font-size: 12.5px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+.trow .cell.nowrap { white-space: nowrap; }
 .trow .meta-ico { display: inline-flex; align-items: center; gap: 4px; color: var(--text-3); font-size: 12px; margin-right: 10px; }
 .trow .meta-ico svg { width: 12px; height: 12px; }
 .coll-pill { display: inline-flex; align-items: center; gap: 6px; max-width: 100%; font-size: 12.5px; color: var(--text-2); }
