@@ -2,7 +2,7 @@
 
 Các thay đổi đáng chú ý của Meeting Notetaker. Định dạng theo [Keep a Changelog](https://keepachangelog.com/vi/1.1.0/), số phiên bản theo [Semantic Versioning](https://semver.org/lang/vi/).
 
-## [Chưa phát hành]
+## [0.3.4] - 2026-12-27
 
 ### Thêm
 
@@ -79,6 +79,7 @@ Các thay đổi đáng chú ý của Meeting Notetaker. Định dạng theo [Ke
 - Tóm tắt dùng slide của cả buổi; trước đây buổi nhiều slide chỉ lấy phần đầu.
 - Vẫn bắt được slide khi giảng viên đi lại phía trước.
 
+[0.3.4]: https://github.com/tuandoan2604/meeting-notetaker/releases/tag/v0.3.4
 [0.3.3]: https://github.com/tuandoan2604/meeting-notetaker/releases/tag/v0.3.3
 [0.3.2]: https://github.com/tuandoan2604/meeting-notetaker/releases/tag/v0.3.2
 [0.3.1]: https://github.com/tuandoan2604/meeting-notetaker/releases/tag/v0.3.1
